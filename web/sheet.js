@@ -245,21 +245,27 @@ async function post(msg, holder, redraw) {
 
 // --- Daily: one quiet row for the tutorial ---
 
-// The daily page asks nothing about the tutorial, but sends one row on its own, so the sheet shows whether
-// new players get through it: "finished" once every lesson is done, or "quit" when you leave it before that
-// (going home, another screen, closing the tab). Once per device, except a quit can still get a finished
-// row later. Remembered before sending, so leaving twice (or a phone freezing the tab) can't send it twice.
+// The daily page asks nothing about the tutorial, but sends a row on its own, so the sheet shows whether
+// new players get through it. The result says how far they got:
+//   "left"      the tab was hidden or closed mid-tutorial (or they just looked at another tab for a moment)
+//   "skipped"   they left it inside the site: Home, or another screen
+//   "finished"  every lesson done
+// Each row only goes out if it's further along than the last one sent from this device, so at most
+// left, then skipped, then finished. Remembered before sending, so a phone freezing the tab can't send it twice.
 const TUTORIAL_SENT_KEY = "purrjury-tutorial-sent";
+const TUTORIAL_STEPS = ["left", "skipped", "finished"];
 
-// leaving: true when you leave the tutorial (sends "quit" if it isn't finished), false after a solved lesson
-function sendTutorial(leaving) {
+// how: "left" or "skipped" when leaving the tutorial, nothing after a solved lesson (sends only if all are done)
+function sendTutorial(how) {
   if (!DAILY_MODE) return;
   const done = LESSON_LIST.every((_, k) => states[FIRST_LESSON + k].solved);
-  if (!done && !leaving) return;
-  const result = done ? "finished" : "quit";
+  if (!done && !how) return;
+  const result = done ? "finished" : how;
   let before = null;
   try { before = localStorage.getItem(TUTORIAL_SENT_KEY); } catch {}
-  if (before === "finished" || before === result) return;
+  // an old "quit" (before left and skipped existed) counts as skipped
+  const step = word => word === "quit" ? 1 : TUTORIAL_STEPS.indexOf(word);
+  if (step(result) <= step(before)) return;
   try { localStorage.setItem(TUTORIAL_SENT_KEY, result); } catch {}
   const holder = {};
   post(sheetRow(FIRST_LESSON, result), holder, () => {

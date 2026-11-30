@@ -182,8 +182,8 @@ if (DAILY_MODE) {
   // leaving the page with a solved puzzle's card still open: send its time anyway
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && !game.hidden && dayOf[list[current]] && state().cardOpen) sendDaily(list[current]);
-    // and leaving in the middle of the tutorial: its "quit" row
-    if (document.hidden && !game.hidden && lesson() !== null) sendTutorial(true);
+    // and hiding or closing the tab in the middle of the tutorial: its "left" row
+    if (document.hidden && !game.hidden && lesson() !== null) sendTutorial("left");
   });
 }
 document.addEventListener("keydown", event => {

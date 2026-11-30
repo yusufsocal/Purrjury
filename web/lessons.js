@@ -258,7 +258,7 @@ function checkLesson() {
   if (s.marks.every((mark, i) => (mark === "liar") === p.liars[i] && mark !== "unknown")) {
     s.solved = true;
     if (FEEDBACK && lastLesson()) s.cardOpen = !s.sent;   // feedback set: rate the tutorial
-    sendTutorial(false);   // daily: every lesson done sends the tutorial's row (sheet.js)
+    sendTutorial();   // daily: every lesson done sends the tutorial's row (sheet.js)
   }
 }
 

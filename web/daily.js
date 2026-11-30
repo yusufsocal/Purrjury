@@ -118,7 +118,7 @@ function leaveScreen() {
     sendDaily(list[current]);
     state().cardOpen = false;
   }
-  if (!game.hidden && lesson() !== null) sendTutorial(true);   // leaving the tutorial unfinished: a "quit" row
+  if (!game.hidden && lesson() !== null) sendTutorial("skipped");   // leaving the tutorial unfinished
   highlight = null;
   clearTimeout(highlightTimer);
   clearHint();
