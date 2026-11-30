@@ -243,6 +243,32 @@ async function post(msg, holder, redraw) {
 }
 
 
+// --- Daily: one quiet row for the tutorial ---
+
+// The daily page asks nothing about the tutorial, but sends one row on its own, so the sheet shows whether
+// new players get through it: "finished" once every lesson is done, or "quit" when you leave it before that
+// (going home, another screen, closing the tab). Once per device, except a quit can still get a finished
+// row later. Remembered before sending, so leaving twice (or a phone freezing the tab) can't send it twice.
+const TUTORIAL_SENT_KEY = "purrjury-tutorial-sent";
+
+// leaving: true when you leave the tutorial (sends "quit" if it isn't finished), false after a solved lesson
+function sendTutorial(leaving) {
+  if (!DAILY_MODE) return;
+  const done = LESSON_LIST.every((_, k) => states[FIRST_LESSON + k].solved);
+  if (!done && !leaving) return;
+  const result = done ? "finished" : "quit";
+  let before = null;
+  try { before = localStorage.getItem(TUTORIAL_SENT_KEY); } catch {}
+  if (before === "finished" || before === result) return;
+  try { localStorage.setItem(TUTORIAL_SENT_KEY, result); } catch {}
+  const holder = {};
+  post(sheetRow(FIRST_LESSON, result), holder, () => {
+    // couldn't send: forget it, so the next time tries again
+    if (holder.error) try { before ? localStorage.setItem(TUTORIAL_SENT_KEY, before) : localStorage.removeItem(TUTORIAL_SENT_KEY); } catch {}
+  });
+}
+
+
 // the menu's "Feedback on the whole game": just a comment, and it can be sent as often as you like
 const general = { open: false, sending: false, sent: false, comment: "", error: "" };
 
