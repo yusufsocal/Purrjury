@@ -232,6 +232,16 @@ function track(event, props = {}) {
   } catch {}
 }
 
+// where the player is right now, for PostHog: the puzzle (name, day, size, level),
+// or in the tutorial just the lesson's number (1 to 5)
+function whereInfo() {
+  const i = list[current];
+  // the lessons sit at FIRST_LESSON and on; the daily page adds its puzzles after them
+  if (i >= FIRST_LESSON && i < FIRST_LESSON + LESSON_LIST.length) return { lesson: i - FIRST_LESSON + 1 };
+  const name = puzzleName(i);
+  return { puzzle: name, ...puzzleParts(name) };
+}
+
 // a puzzle's name split up, so PostHog can chart by size or level: "daily 2026-11-13 3x3 hard"
 // gives { day: "2026-11-13", size: "3x3", level: "hard" }. Nothing for "tutorial" or "general".
 function puzzleParts(name) {
@@ -259,7 +269,8 @@ function playerInfo() {
 // send one message to the sheet. `holder` keeps sending / sent / error for its card, `redraw` shows them.
 // msg.sheet says which tab the row goes in: "reports" for Report this puzzle, "puzzles" for the daily,
 // "feedback" for the feedback set. The Apps Script uses the feedback tab if there's no tab with that name.
-async function post(msg, holder, redraw) {
+// `extra` goes to PostHog only, so the sheet keeps its columns.
+async function post(msg, holder, redraw, extra = {}) {
   holder.sending = true;
   holder.error = "";
   redraw();
@@ -270,7 +281,7 @@ async function post(msg, holder, redraw) {
   const key = JSON.stringify(props);
   if (holder.tracked !== key) {
     holder.tracked = key;
-    track(eventFor(msg), { ...props, ...puzzleParts(msg.puzzle) });
+    track(eventFor(msg), { ...props, ...puzzleParts(msg.puzzle), ...extra });
   }
   try {
     // keepalive: the message still goes out if the tab is closed right after (the daily sends when you leave)
@@ -310,10 +321,11 @@ function sendTutorial(how) {
   if (step(result) <= step(before)) return;
   try { localStorage.setItem(TUTORIAL_SENT_KEY, result); } catch {}
   const holder = {};
+  // PostHog also gets the lesson they were on (1 to 5); the sheet row already says how many were done
   post(sheetRow(FIRST_LESSON, result), holder, () => {
     // couldn't send: forget it, so the next time tries again
     if (holder.error) try { before ? localStorage.setItem(TUTORIAL_SENT_KEY, before) : localStorage.removeItem(TUTORIAL_SENT_KEY); } catch {}
-  });
+  }, { lesson: whereInfo().lesson });
 }
 
 

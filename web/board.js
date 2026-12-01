@@ -108,6 +108,7 @@ function render() {
     usedToggle.addEventListener("click", event => {
       event.stopPropagation();   // don't also change the mark
       s.used[i] = !s.used[i];
+      track("clue_greyed", { ...whereInfo(), on: s.used[i] });   // PostHog: on false = un-greyed
       render();
     });
     if (guidePoint?.point === "check" && guidePoint.cat === i) usedToggle.classList.add("point");
@@ -121,6 +122,7 @@ function render() {
     pen.addEventListener("click", event => {
       event.stopPropagation();   // don't also change the mark
       editing = editing === i ? null : i;
+      if (editing === i) track("pen_opened", whereInfo());   // PostHog: only opening, not closing
       render();
     });
     if (guidePoint?.point === "pen" && guidePoint.cat === i && editing !== i) pen.classList.add("point");
@@ -295,6 +297,7 @@ function noteEditor(i) {
     button.append(chip(tag));
     button.addEventListener("click", () => {
       s.tags[i] = s.tags[i].includes(tag.id) ? s.tags[i].filter(id => id !== tag.id) : [...s.tags[i], tag.id];
+      track("tag_set", { ...whereInfo(), tag: tag.id, on: s.tags[i].includes(tag.id) });   // PostHog: q, bang, blue, purple
       render();
     });
     tagRow.append(button);
@@ -306,6 +309,8 @@ function noteEditor(i) {
   field.placeholder = lesson()?.tour?.find(step => step.done?.note === i)?.placeholder ?? "Note, e.g. honest if Hazel is";
   field.value = s.notes[i];
   field.addEventListener("input", () => { s.notes[i] = field.value; });   // no render here, it would lose the cursor
+  // PostHog: a note was written ("change" fires once they leave the field). Only its length, not the text
+  field.addEventListener("change", () => { if (field.value.trim()) track("note_written", { ...whereInfo(), length: field.value.trim().length }); });
 
   const done = document.createElement("button");
   done.className = "note-done";
