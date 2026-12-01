@@ -1,4 +1,4 @@
-"""Tests for make_pages.py (web/practice/ and web/feedback/ are copies of web/index.html)."""
+"""Tests for make_pages.py (web/practice/ is a copy of web/index.html)."""
 import os
 
 from make_pages import PAGES, page_html

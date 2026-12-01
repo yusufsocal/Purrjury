@@ -1,4 +1,4 @@
-"""Make the site's extra pages from web/index.html: web/practice/ and web/feedback/.
+"""Make the site's extra pages from web/index.html: web/practice/ (and web/feedback/ before it was retired).
 
 They're copies of index.html with two lines added at the top: <base href="../">, so every file
 (style.css, the scripts, sprites) still comes from web/, and window.PAGE, which tells state.js what to play.
@@ -6,7 +6,8 @@ Run it after changing index.html (a test checks the copies are up to date).
 """
 import os
 
-PAGES = ["practice", "feedback"]
+# "feedback" is retired: web/feedback/ is now a forward to the main page. Add it back here to make it again.
+PAGES = ["practice"]
 
 
 def page_html(index_html, page):
