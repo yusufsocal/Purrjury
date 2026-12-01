@@ -40,7 +40,7 @@
       defaults: "2026-05-30",              // PostHog's settings as of that date (page views on every address change too)
       person_profiles: "identified_only",  // anonymous players cost nothing extra; Google sign-in will identify() them later
       persistence: "localStorage",         // no cookies, so no cookie banner
-      disable_session_recording: true,
+      // session replay is on: PostHog's project settings decide (typed text is masked, visits under 5 s skipped)
     });
     // on every event: which page, and "dev" when it's your own computer (filter those out in PostHog)
     posthog.register({ page: PAGE, dev: ["localhost", "127.0.0.1"].includes(location.hostname) });
