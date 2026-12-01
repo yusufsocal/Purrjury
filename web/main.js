@@ -71,6 +71,7 @@ function start(indexes, at) {
 
 // the "How to play" lessons (the daily page goes there by its address, #how-to-play)
 function startTutorial() {
+  track("tutorial_started");
   replayIfFinished();
   if (DAILY_MODE) return goTo("how-to-play");
   openTutorial();

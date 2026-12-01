@@ -324,7 +324,11 @@ function cycleMark(i) {
   const next = (MARKS.indexOf(s.marks[i]) + 1) % MARKS.length;
   s.marks[i] = MARKS[next];
   s.markedAt[i] = ++s.moves;
-  if (s.firstMarkAt === null) s.firstMarkAt = s.seconds;
+  if (s.firstMarkAt === null) {
+    s.firstMarkAt = s.seconds;
+    // PostHog: a real puzzle started (not a lesson), for "opened it, but did they solve it?"
+    if (lesson() === null) track("puzzle_started", { puzzle: puzzleName(list[current]), ...puzzleParts(puzzleName(list[current])) });
+  }
   if (!s.playedOn) s.playedOn = todayKey();
   message.textContent = "";
   clearHint();   // the hint was for the old marks

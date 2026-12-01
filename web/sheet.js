@@ -206,11 +206,45 @@ function sheetRow(i, result) {
   }
   const marked = s.marks.filter((mark, j) => mark !== "unknown" && j !== p.given).length;
   const toMark = p.cats.length - (p.given == null ? 0 : 1);
-  // daily rows say the day too ("daily 2026-11-13 3x3 hard"): the level is hidden from players, not from the sheet
-  const name = dayOf[i] ? `daily ${dayOf[i]} ${sizeOf(p)} ${levelOf(p)}` : `${sizeOf(p)} ${levelOf(p)}`;
-  return { ...base, puzzle: name, seed: p.seed, seconds: s.seconds, hints: s.hints,
+  return { ...base, puzzle: puzzleName(i), seed: p.seed, seconds: s.seconds, hints: s.hints,
            checks: s.checks, mistakes: s.wrongChecks,
            firstMark: s.firstMarkAt ?? "", marked: `${marked}/${toMark}` };
+}
+
+
+// a puzzle's name in the sheet and in PostHog. Daily ones say the day too ("daily 2026-11-13 3x3 hard"):
+// the level is hidden from players, not from us
+function puzzleName(i) {
+  const p = ALL_PUZZLES[i];
+  return dayOf[i] ? `daily ${dayOf[i]} ${sizeOf(p)} ${levelOf(p)}` : `${sizeOf(p)} ${levelOf(p)}`;
+}
+
+
+// --- PostHog ---
+
+// One event to PostHog (set up in index.html's head). Every event carries the player id, so it can be
+// matched with the sheet's rows, and how often they play logic puzzles and where they came from, if known.
+function track(event, props = {}) {
+  try {
+    window.posthog?.capture(event, {
+      player: playerId(), experience: experience() || undefined, from: cameFrom || undefined, ...props,
+    });
+  } catch {}
+}
+
+// a puzzle's name split up, so PostHog can chart by size or level: "daily 2026-11-13 3x3 hard"
+// gives { day: "2026-11-13", size: "3x3", level: "hard" }. Nothing for "tutorial" or "general".
+function puzzleParts(name) {
+  const m = /^(?:daily (\S+) )?(\d+x\d+) (\w+)$/.exec(name || "");
+  return m ? { day: m[1], size: m[2], level: m[3] } : {};
+}
+
+// the event for a sheet row: every row also goes to PostHog, under one of these names
+function eventFor(msg) {
+  if (msg.result === "report") return "puzzle_reported";
+  if (msg.puzzle === "general") return "feedback_sent";
+  if (msg.puzzle === "tutorial") return `tutorial_${msg.result}`;   // tutorial_finished, _left or _skipped
+  return DAILY_MODE ? "daily_solved" : "puzzle_rated";
 }
 
 
@@ -230,6 +264,14 @@ async function post(msg, holder, redraw) {
   holder.error = "";
   redraw();
   const sheet = msg.result === "report" ? "reports" : DAILY_MODE ? "puzzles" : "feedback";
+  // empty fields left out: PostHog shows them as "not set", and numbers stay numbers
+  // a retry after a failed send is the same message: PostHog gets it once
+  const props = Object.fromEntries(Object.entries(msg).filter(([, v]) => v !== "" && v != null));
+  const key = JSON.stringify(props);
+  if (holder.tracked !== key) {
+    holder.tracked = key;
+    track(eventFor(msg), { ...props, ...puzzleParts(msg.puzzle) });
+  }
   try {
     // keepalive: the message still goes out if the tab is closed right after (the daily sends when you leave)
     const response = await fetch(FEEDBACK_URL, { method: "POST", body: JSON.stringify({ ...msg, sheet }), keepalive: true });
