@@ -204,7 +204,7 @@ function renderDailyCard() {
   close.textContent = "✕";
   close.title = "Close, to see the board";
   close.setAttribute("aria-label", close.title);
-  close.addEventListener("click", () => leaveCard(render));
+  close.addEventListener("click", () => leaveCard(render, "close"));
 
   const time = document.createElement("p");
   time.className = "solved-time";
@@ -225,6 +225,8 @@ function renderDailyCard() {
     // a longer note grows a line at a time instead of scrolling
     const grow = () => { note.style.height = "auto"; note.style.height = note.scrollHeight + "px"; };
     note.addEventListener("input", () => { s.comment = note.value; grow(); });   // no render, it would lose the cursor
+    // PostHog: they wrote a note ("change" fires once they leave the box). The text itself goes with daily_solved
+    note.addEventListener("change", () => { if (note.value.trim()) track("card_comment", { ...cardInfo(), length: note.value.trim().length }); });
     ratingBox.append(dotRow("Hard", "hard"), dotRow("Fun", "fun"), note);
     requestAnimationFrame(grow);
   }
@@ -241,9 +243,9 @@ function renderDailyCard() {
   // on to the other puzzle of the day if it isn't solved yet, else back home
   const other = dayIndexes[day].find(j => j !== i && !states[j].solved);
   if (other !== undefined) {
-    buttons.append(ratingButton(`Play the ${sizeOf(ALL_PUZZLES[other])} →`, () => leaveCard(() => { current = list.indexOf(other); render(); }), true));
+    buttons.append(ratingButton(`Play the ${sizeOf(ALL_PUZZLES[other])} →`, () => leaveCard(() => { current = list.indexOf(other); render(); }, "next puzzle"), true));
   } else {
-    buttons.append(ratingButton("Home", () => leaveCard(goHome), true));
+    buttons.append(ratingButton("Home", () => leaveCard(goHome, "home"), true));
   }
   ratingBox.append(buttons);
 }
@@ -267,6 +269,7 @@ function dotRow(label, field) {
     dot.addEventListener("click", () => {
       s[field] = n;
       dots.forEach((d, k) => d.classList.toggle("on", k < n));
+      track("card_paws", { ...cardInfo(), field, paws: n });   // PostHog: field is "hard" or "fun"
     });
     dots.push(dot);
     row.append(dot);
@@ -274,9 +277,17 @@ function dotRow(label, field) {
   return row;
 }
 
-// close the card (sending the time if the paws weren't picked), then go on
-function leaveCard(then) {
+// the solved puzzle's name, day, size and level, for the card's PostHog events
+function cardInfo() {
+  const name = puzzleName(list[current]);
+  return { puzzle: name, ...puzzleParts(name) };
+}
+
+// close the card (sending the time if the paws weren't picked), then go on.
+// via says which button did it, for PostHog: "close" (the ✕), "next puzzle" or "home"
+function leaveCard(then, via) {
   const i = list[current];
+  track("card_closed", { ...cardInfo(), via });
   if (!states[i].sent && !states[i].sending) sendDaily(i);
   states[i].cardOpen = false;
   message.textContent = "";
@@ -314,7 +325,10 @@ function share(day) {
   const refresh = () => { if (!home.hidden) renderHome(); else if (!game.hidden) renderRating(); };
   const done = () => { copied = true; refresh(); setTimeout(() => { copied = false; refresh(); }, 1500); };
   // phones get their share menu, computers copy it
-  if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ text }).catch(() => {});
+  const menu = navigator.share && matchMedia("(pointer: coarse)").matches;
+  // PostHog: where the Share button was (home or the solved card) and how it shared
+  track("shared", { day, where: home.hidden ? "card" : "home", how: menu ? "share menu" : "copied" });
+  if (menu) navigator.share({ text }).catch(() => {});
   else navigator.clipboard?.writeText(text).then(done, () => {});
 }
 
