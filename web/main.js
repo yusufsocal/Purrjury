@@ -210,6 +210,10 @@ if (versionLine && typeof PUZZLES_MADE !== "undefined") {
   versionLine.textContent = "Puzzles made " + PUZZLES_MADE;
 }
 
+// PostHog: the player id on every event from here on, page views and clicks too (not just ours),
+// so PostHog's "internal and test users" filter can leave out your own plays by player id
+try { window.posthog?.register({ player: playerId() }); } catch {}
+
 // the first visit starts with the tutorial, after that it's behind the "How to play" button
 let seenTutorial = true;
 try { seenTutorial = localStorage.getItem(SEEN_KEY) === "1"; } catch {}
