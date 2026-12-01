@@ -92,6 +92,21 @@ function goTo(address, replace = false) {
   route();
 }
 
+// A plain visit (no # address) and the end of the tutorial: today's first puzzle that isn't solved yet,
+// the 3x3 and then the 4x4. Home once both are done, or if there are no puzzles today.
+// replace: swap out the current address (the end of the tutorial, so Back goes home and not into the lessons)
+function openToday(replace = false) {
+  const today = todayKey();
+  const indexes = dailyExists(today) ? dayPuzzles(today) : null;
+  const k = indexes ? indexes.findIndex(i => !states[i].solved) : -1;
+  if (k < 0) {
+    replace ? goTo("", true) : route();
+    return false;
+  }
+  goTo(`${today}/${DAILY_SIZES[k]}`, replace);
+  return true;   // a puzzle opened
+}
+
 function goHome() {
   const depth = history.state?.depth ?? 0;
   if (depth > 0) history.go(-depth);   // back to home's own entry; popstate then calls route
@@ -114,6 +129,7 @@ function route() {
 
 // tidy up the screen you're leaving: a solved puzzle's card sends its time, hints and notes close
 function leaveScreen() {
+  if (asking) closeAsk();   // the first visit's popup (main.js) goes with its puzzle
   if (!game.hidden && dayOf[list[current]] && state().cardOpen) {
     sendDaily(list[current]);
     state().cardOpen = false;

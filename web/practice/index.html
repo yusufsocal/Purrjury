@@ -137,6 +137,17 @@
   <!-- feedback set: the rating card (renderRating in sheet.js) and the menu's feedback card (renderGeneral).
        Outside #game, so it can show on the menu too, where #game is hidden. -->
   <div id="rating" hidden></div>
+
+  <!-- the daily's very first visit: today's puzzle opens with this on top (askTutorial in main.js) -->
+  <div id="ask" hidden>
+    <div id="ask-card">
+      <!-- the tutorial's guide cat, peeking over the top of the card -->
+      <img id="ask-cat" src="sprites/cat_tuxedo_happy.png" alt="">
+      <h3>New here?</h3>
+      <button id="ask-yes" class="main">Play tutorial</button>
+      <button id="ask-no" class="link">Skip tutorial</button>
+    </div>
+  </div>
   </div>
 
   <!-- how to play, below the game so the grid gets the screen -->

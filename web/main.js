@@ -70,10 +70,12 @@ function start(indexes, at) {
 
 
 // the "How to play" lessons (the daily page goes there by its address, #how-to-play)
-function startTutorial() {
+// replace: the tutorial takes the place of the current address (the first visit's popup over today's
+// puzzle), so after the last lesson Back goes home and not to that puzzle a second time
+function startTutorial(replace = false) {
   track("tutorial_started");
   replayIfFinished();
-  if (DAILY_MODE) return goTo("how-to-play");
+  if (DAILY_MODE) return goTo("how-to-play", replace);
   openTutorial();
 }
 
@@ -99,12 +101,40 @@ function openTutorial() {
 }
 
 
-// the timer only runs while a puzzle is open and not finished
+// --- The first visit's popup: "New here?" on top of today's puzzle ---
+
+// The puzzle waits behind it: the timer doesn't run and the board can't be tapped.
+// Either answer counts as having seen the tutorial offer, so it never asks again.
+// Leaving without answering (Back) just closes it: the next visit asks again.
+// The scripts always load fresh but the page can be an older cached copy without the popup in it:
+// then the first visit simply starts the tutorial, like before.
+const askBox = document.getElementById("ask");
+let asking = false;
+
+function askTutorial() {
+  if (!askBox) return startTutorial(true);
+  asking = true;
+  askBox.hidden = false;
+}
+
+function closeAsk() {
+  asking = false;
+  if (askBox) askBox.hidden = true;
+}
+
+document.getElementById("ask-yes")?.addEventListener("click", () => { closeAsk(); startTutorial(true); });
+document.getElementById("ask-no")?.addEventListener("click", () => {
+  closeAsk();
+  try { localStorage.setItem(SEEN_KEY, "1"); } catch {}
+});
+
+
+// the timer only runs while a puzzle is open and not finished (and not while the first visit's popup asks)
 // (feedback set: it also stops while the rating card is open, and for good once the rating is sent)
 setInterval(() => {
   saveProgress();   // also keeps typed notes and comments, which don't render
   if (DAILY_MODE && !home.hidden) updateCountdown();
-  if (game.hidden) return;
+  if (game.hidden || asking) return;
   const s = state();
   if (!s.solved && !s.revealed && !s.cardOpen && !s.sent) {
     s.seconds++;
@@ -121,7 +151,7 @@ document.getElementById("reset").addEventListener("click", reset);
 document.getElementById("reveal").addEventListener("click", reveal);
 document.getElementById("hint").addEventListener("click", hint);
 document.getElementById("menu-button").addEventListener("click", showMenu);
-document.getElementById("how-to-play").addEventListener("click", startTutorial);
+document.getElementById("how-to-play").addEventListener("click", () => startTutorial());
 stopButton.addEventListener("click", stopAndRate);
 // switching apps on a phone: save right away, the tab may be closed in the background
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveProgress(); });
@@ -168,7 +198,7 @@ if (DAILY_MODE) {
   resultsButton.addEventListener("click", () => { clearConnections(); state().cardOpen = true; render(); });
   document.querySelector(".controls").append(shareButton, resultsButton);
   document.getElementById("menu-button").textContent = "Home";
-  document.getElementById("home-how").addEventListener("click", startTutorial);
+  document.getElementById("home-how").addEventListener("click", () => startTutorial());
   document.getElementById("home-share").addEventListener("click", () => share(todayKey()));
   document.getElementById("past-button").addEventListener("click", () => goTo(`past/${todayKey().slice(0, 7)}`));
   document.getElementById("past-back").addEventListener("click", goHome);
@@ -214,12 +244,14 @@ if (versionLine && typeof PUZZLES_MADE !== "undefined") {
 // so PostHog's "internal and test users" filter can leave out your own plays by player id
 try { window.posthog?.register({ player: playerId() }); } catch {}
 
-// the first visit starts with the tutorial, after that it's behind the "How to play" button
+// The daily opens straight on today's puzzle (home stays one Back away). On the very first visit a popup
+// on top of it asks about the tutorial. An address after the # (a past day, #how-to-play) opens that instead.
+// The practice page: the first visit starts with the tutorial, after that it's behind the "How to play" button.
 let seenTutorial = true;
 try { seenTutorial = localStorage.getItem(SEEN_KEY) === "1"; } catch {}
 if (DAILY_MODE) {
   window.addEventListener("popstate", route);   // the back and forward buttons
-  if (!seenTutorial && LESSON_LIST.length && !location.hash) startTutorial();   // home stays one Back away
-  else route();
+  if (location.hash) route();
+  else if (openToday() && !seenTutorial && LESSON_LIST.length) askTutorial();
 } else if (!seenTutorial && LESSON_LIST.length) startTutorial();
 else showMenu();

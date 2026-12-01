@@ -245,7 +245,8 @@ function keepTallest(bubble, intro, feedback, l) {
 function nextButton(last) {
   const button = document.createElement("button");
   button.textContent = !last ? "Next lesson →" : DAILY_MODE ? "On to today's puzzles →" : "Back to the menu";
-  button.addEventListener("click", () => last ? showMenu() : go(1));
+  // the daily's last lesson goes straight on to today's puzzle (home if both are already solved)
+  button.addEventListener("click", () => !last ? go(1) : DAILY_MODE ? openToday(true) : showMenu());
   return button;
 }
 
