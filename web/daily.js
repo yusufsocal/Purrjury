@@ -288,7 +288,15 @@ function sendDaily(i) {
   const s = states[i];
   if (s.sent || s.sending || !s.solved) return;
   const msg = { ...sheetRow(i, "solved"), hard: s.hard || "", fun: s.fun || "", comment: s.comment.trim() };
-  post(msg, s, () => { if (!game.hidden && list[current] === i) renderRating(); else saveProgress(); });
+  // Saved as sent before it goes out. Sending often happens as the tab closes, and a phone can freeze
+  // the page before the answer comes back: then "sent" was never saved and the next visit sent it again
+  // (the double rows in the sheet). If sending fails, it's taken back and tries again later.
+  s.sent = true;
+  saveProgress();
+  post(msg, s, () => {
+    if (s.error) s.sent = false;
+    if (!game.hidden && list[current] === i) renderRating(); else saveProgress();
+  });
 }
 
 // copy the day's result, to paste in a group chat
