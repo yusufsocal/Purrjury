@@ -4,7 +4,7 @@
 
 let lastSaid = "";   // what the guide said last time, so it only hops when that changes
 let guidePoints = new Set();   // cats the guide points at ("start with Ash"), they pulse like a hint
-let guidePoint = null;         // the tour step whose button (pen, ✓ or Hint) the guide points at
+let guidePoint = null;         // the tour step whose button (✓ or Hint) the guide points at
 
 // The guide judges its own copy of the marks. A wrong mark reaches it GUIDE_WAIT_MS after your last tap:
 // a tap goes unknown, honest, liar, so tapping twice for liar passes honest, and the guide shouldn't
@@ -184,7 +184,6 @@ function tourStep(l, s, marks) {
 // marks: the guide's marks, so tapping past "honest" on the way to "liar" doesn't finish a "mark it honest" step
 function stepDone(step, s, marks) {
   const done = step.done ?? {};   // the last step has none: it ends when the lesson is solved
-  if ("note" in done) return s.notes[done.note].trim() !== "" && editing !== done.note;   // written and closed
   if ("connections" in done) return highlight === done.connections;
   if ("mark" in done) return marks[done.mark[0]] === done.mark[1];
   if ("used" in done) return s.used[done.used];

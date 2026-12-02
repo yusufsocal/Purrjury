@@ -2,7 +2,7 @@
 const LESSONS = [
  {
   "title": "Honest cats tell the truth",
-  "intro": "Ash is honest: the \ud83d\udd12 in the corner of Ash's card means it's given. So Ash's clue is true. Tap Bean to mark it: once for honest, twice for liar.",
+  "intro": "Ash has a \ud83d\udd12. That means Ash is honest, for sure. So Ash's clue is true. Tap Bean to mark it: once for honest, twice for liar.",
   "why": {
    "1": "Ash is honest, so Ash's clue is true: Bean is a liar."
   },
@@ -227,16 +227,6 @@ const LESSONS = [
   "intro": "A tiny puzzle to try the buttons on. I'll show you each one.",
   "tour": [
    {
-    "id": "note",
-    "point": "pen",
-    "cat": 3,
-    "done": {
-     "note": 3
-    },
-    "text": "Doodle is honest, so its clue is true. Tap \u270e on Doodle and write that down in your own words. You can add a tag there too.",
-    "placeholder": "e.g. one of Biscuit and Clover is a liar"
-   },
-   {
     "id": "connections",
     "point": "card",
     "cat": 3,
@@ -405,42 +395,42 @@ const LESSONS = [
    {
     "speaker": 3,
     "cat": 4,
-    "text": "Read Felix's clue. Then Honey must be honest."
+    "text": "Felix is honest, so Felix's clue is true: Honey is honest."
    },
    {
     "speaker": 4,
     "cat": 1,
-    "text": "Read Honey's clue. Then Dusty must be honest."
+    "text": "Honey is honest, so Honey's clue is true: Dusty is honest."
    },
    {
     "speaker": 1,
     "cat": 6,
-    "text": "Read Dusty's clue. Then Mochi must be a liar."
+    "text": "Dusty is honest, so Dusty's clue is true: Mochi is a liar."
    },
    {
     "speaker": 6,
     "cat": 0,
-    "text": "Read Mochi's clue. Then Cricket must be honest."
+    "text": "Mochi is a liar, so Mochi's clue is false: Cricket is honest."
    },
    {
     "speaker": 0,
     "cat": 8,
-    "text": "Read Cricket's clue. Then Otis must be a liar."
+    "text": "Cricket is honest, so Cricket's clue is true: Otis is a liar."
    },
    {
     "speaker": 8,
     "cat": 7,
-    "text": "Read Otis's clue. Then Nimbus must be honest."
+    "text": "Otis is a liar, so Otis's clue is false: Nimbus is honest."
    },
    {
     "speaker": 5,
     "cat": 2,
-    "text": "Read Juniper's clue. Then Espresso must be a liar."
+    "text": "Juniper is honest, so Juniper's clue is true: Espresso is a liar."
    },
    {
     "speaker": 7,
     "cat": 5,
-    "text": "Read Nimbus's clue. Then Juniper must be honest."
+    "text": "Nimbus is honest, so Nimbus's clue is true: Juniper is honest."
    }
   ],
   "off": "Something doesn't add up. Press Next step to find it.",

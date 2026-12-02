@@ -53,8 +53,8 @@ def lesson_honest():
     say(grid, 1, CountLiars(1, [0], "", "exactly", 1), "Ash is a liar.")
     return grid, [False, True], {0: False}, {
         "title": "Honest cats tell the truth",
-        # "corner", not "bottom right": on phones the lock sits top right, on the name band
-        "intro": "Ash is honest: the \U0001F512 in the corner of Ash's card means it's given. So Ash's clue is true. "
+        # plain words, not "given": a friend who isn't strong in English didn't get that word
+        "intro": "Ash has a \U0001F512. That means Ash is honest, for sure. So Ash's clue is true. "
                  "Tap Bean to mark it: once for honest, twice for liar.",
         "why": {1: "Ash is honest, so Ash's clue is true: Bean is a liar."},
         "done": "Right! And Bean's clue is false, just like a liar's clue should be.",
@@ -138,11 +138,8 @@ def lesson_tools():
         # Each step points at a button or a cat and is done once you've done it ("done").
         # The guide shows the first step that isn't done, so doing one early just skips it later.
         # {press} becomes "Right click" on a computer and "Long-press" on a phone.
+        # (the ✎ notes and tags step is gone: playtesters stopped there, and it's not needed to play)
         "tour": [
-            {"id": "note", "point": "pen", "cat": 3, "done": {"note": 3},
-             "text": "Doodle is honest, so its clue is true. Tap ✎ on Doodle and write that down in your own words. "
-                     "You can add a tag there too.",
-             "placeholder": "e.g. one of Biscuit and Clover is a liar"},
             {"id": "connections", "point": "card", "cat": 3, "done": {"connections": 3},
              "text": "{press} Doodle to see which cats talk about Doodle."},
             {"id": "clover", "point": "card", "cat": 2, "done": {"mark": [2, "honest"]},
@@ -172,12 +169,20 @@ def lesson_your_turn():
     grid, world, steps, given, seed = generated(3, 3, 3, 5, others_only=True)
     names = [cat.name for row in grid for cat in row]
     walk = []
+    # Each step says why, not just what: who's speaking decides whether the clue is true.
+    # (A player pressed the old "Read Felix's clue. Then Honey must be honest." 62 times and learned nothing.)
+    # If the cat is marked wrong, the page adds ", not a liar" / ", not honest" before the full stop (nextStep in hints.js).
     for _level, speakers, found, _options in steps:
         (cat, is_liar), = found.items()
+        speaker = names[speakers[0]]
+        if world[speakers[0]]:
+            reason = f"{speaker} is a liar, so {speaker}'s clue is false"
+        else:
+            reason = f"{speaker} is honest, so {speaker}'s clue is true"
         walk.append({
             "speaker": speakers[0],
             "cat": cat,
-            "text": f"Read {names[speakers[0]]}'s clue. Then {names[cat]} must be {'a liar' if is_liar else 'honest'}.",
+            "text": f"{reason}: {names[cat]} is {'a liar' if is_liar else 'honest'}.",
         })
     return grid, world, given, {
         "title": "Your turn",

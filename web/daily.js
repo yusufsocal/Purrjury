@@ -127,7 +127,7 @@ function route() {
   showHome();
 }
 
-// tidy up the screen you're leaving: a solved puzzle's card sends its time, hints and notes close
+// tidy up the screen you're leaving: a solved puzzle's card sends its time, hints close
 function leaveScreen() {
   if (asking) closeAsk();   // the first visit's popup (main.js) goes with its puzzle
   if (!game.hidden && dayOf[list[current]] && state().cardOpen) {
@@ -135,11 +135,11 @@ function leaveScreen() {
     state().cardOpen = false;
   }
   if (!game.hidden && lesson() !== null) sendTutorial("skipped");   // leaving the tutorial unfinished
+  document.body.classList.remove("in-lesson");   // so the text under the board comes back (it's hidden in lessons)
   highlight = null;
   clearTimeout(highlightTimer);
   clearHint();
   legend.innerHTML = "";
-  editing = null;
   message.textContent = "";
 }
 

@@ -47,7 +47,7 @@ def test_tools_lesson_tour_fits_its_puzzle(lessons):
     p = lessons[3]["puzzle"]
     assert [cat["name"] for cat in p["cats"]] == ["Apricot", "Biscuit", "Clover", "Doodle"]
     assert p["given"] == 3 and p["liars"] == [False, True, False, False]
-    assert [step["id"] for step in lessons[3]["tour"]] == ["note", "connections", "clover", "hint", "used", "last"]
+    assert [step["id"] for step in lessons[3]["tour"]] == ["connections", "clover", "hint", "used", "last"]
     for step in lessons[3]["tour"]:
         if "mark" in step.get("done", {}):
             cat, mark = step["done"]["mark"]

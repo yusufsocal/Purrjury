@@ -105,15 +105,18 @@ function showHintLabel(text) {
 
 
 // the last lesson has only one way through, so its help can name the clue and the cat it gives:
-// the first step whose cat isn't marked right yet
+// the first step (closest to the 🔒 cat) whose cat isn't marked right yet. If that cat is marked wrong,
+// it says so: "...: Honey is honest, not a liar." Later wrong marks come up one by one as you go on.
 function nextStep() {
   const p = puzzle();
   const s = state();
   const step = lesson().steps.find(st => (s.marks[st.cat] === "liar") !== p.liars[st.cat] || s.marks[st.cat] === "unknown");
   if (!step) return;
+  const mark = s.marks[step.cat];
+  const text = mark === "unknown" ? step.text : step.text.replace(/\.$/, mark === "liar" ? ", not a liar." : ", not honest.");
   s.hints++;
   hintCards = new Set([step.speaker]);
-  showHintLabel(step.text);
+  showHintLabel(text);
   render();
 }
 

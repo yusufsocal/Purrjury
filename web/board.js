@@ -1,4 +1,4 @@
-// The puzzle on screen: drawing the cards (render), marks, notes and tags, connections (right click / long-press),
+// The puzzle on screen: drawing the cards (render), marks, greying out clues, connections (right click / long-press),
 // Submit and Check, Reset, Reveal, moving between puzzles, and fitting long clues into their cards.
 
 
@@ -34,9 +34,6 @@ function render() {
     card.className = "card " + s.marks[i];
     card.style.setProperty("--coat", COAT_BAND[cat.color] || "#bbb");
     if (LIGHT_COATS.has(cat.color)) card.classList.add("light-coat");
-    if (editing === i) card.classList.add("editing");
-    // the bottom row's notes box opens upward on a computer, or Done would be below the screen
-    if (editing === i && cat.row === p.rows - 1) card.classList.add("opens-up");
     if (i === p.given) card.classList.add("given");
     if (s.used[i]) card.classList.add("used");
     if (s.revealed) card.classList.add(p.liars[i] ? "answer-liar" : "answer-honest");
@@ -113,43 +110,11 @@ function render() {
     });
     if (guidePoint?.point === "check" && guidePoint.cat === i) usedToggle.classList.add("point");
 
-    // pen: open your notes and tags for this cat
-    const pen = document.createElement("button");
-    pen.className = "pen-toggle";
-    if (s.notes[i] || s.tags[i].length) pen.classList.add("has-notes");
-    pen.innerHTML = "&#9998;";
-    pen.title = "Notes and tags";
-    pen.addEventListener("click", event => {
-      event.stopPropagation();   // don't also change the mark
-      editing = editing === i ? null : i;
-      if (editing === i) track("pen_opened", whereInfo());   // PostHog: only opening, not closing
-      render();
-    });
-    if (guidePoint?.point === "pen" && guidePoint.cat === i && editing !== i) pen.classList.add("point");
+    // right click or long-press on the ✓ does nothing: it shouldn't reach the card and show connections
+    usedToggle.addEventListener("contextmenu", event => { event.preventDefault(); event.stopPropagation(); });
+    usedToggle.addEventListener("touchstart", event => event.stopPropagation(), { passive: true });
 
-    // right click or long-press on these buttons does nothing: it shouldn't reach the card and show connections
-    for (const button of [usedToggle, pen]) {
-      button.addEventListener("contextmenu", event => { event.preventDefault(); event.stopPropagation(); });
-      button.addEventListener("touchstart", event => event.stopPropagation(), { passive: true });
-    }
-
-    card.append(top, text, badge, usedToggle, pen);
-
-    // your tags in a little row, and your note under the clue
-    if (s.tags[i].length) {
-      const chips = document.createElement("div");
-      chips.className = "chips";
-      TAGS.filter(tag => s.tags[i].includes(tag.id)).forEach(tag => chips.append(chip(tag)));
-      card.append(chips);
-    }
-    if (editing === i) {
-      card.append(noteEditor(i));
-    } else if (s.notes[i]) {
-      const note = document.createElement("p");
-      note.className = "note";
-      note.textContent = s.notes[i];
-      card.append(note);
-    }
+    card.append(top, text, badge, usedToggle);
 
     // hidden cats only meow, after Reveal we show what they really said
     if (cat.hidden && s.revealed) {
@@ -267,61 +232,6 @@ window.addEventListener("resize", () => {
 });
 
 
-// one small tag chip: "?" or "!" as text, the colors as a dot
-function chip(tag) {
-  const span = document.createElement("span");
-  span.className = "chip chip-" + tag.id;
-  span.textContent = tag.label;
-  span.title = tag.title;
-  return span;
-}
-
-
-// the box the pen opens: tag buttons and a note field
-function noteEditor(i) {
-  const s = state();
-  const box = document.createElement("div");
-  box.className = "note-editor";
-  // taps and presses in here belong to the editor: no mark changes, no connections, normal paste menu
-  for (const type of ["click", "contextmenu", "touchstart"]) {
-    box.addEventListener(type, event => event.stopPropagation());
-  }
-
-  const tagRow = document.createElement("div");
-  tagRow.className = "tag-row";
-  TAGS.forEach(tag => {
-    const button = document.createElement("button");
-    button.className = "tag-toggle";
-    if (s.tags[i].includes(tag.id)) button.classList.add("on");
-    button.title = tag.title;
-    button.append(chip(tag));
-    button.addEventListener("click", () => {
-      s.tags[i] = s.tags[i].includes(tag.id) ? s.tags[i].filter(id => id !== tag.id) : [...s.tags[i], tag.id];
-      track("tag_set", { ...whereInfo(), tag: tag.id, on: s.tags[i].includes(tag.id) });   // PostHog: q, bang, blue, purple
-      render();
-    });
-    tagRow.append(button);
-  });
-
-  const field = document.createElement("textarea");
-  field.rows = 2;
-  // lesson 4's tour suggests what to write on its cat
-  field.placeholder = lesson()?.tour?.find(step => step.done?.note === i)?.placeholder ?? "Note, e.g. honest if Hazel is";
-  field.value = s.notes[i];
-  field.addEventListener("input", () => { s.notes[i] = field.value; });   // no render here, it would lose the cursor
-  // PostHog: a note was written ("change" fires once they leave the field). Only its length, not the text
-  field.addEventListener("change", () => { if (field.value.trim()) track("note_written", { ...whereInfo(), length: field.value.trim().length }); });
-
-  const done = document.createElement("button");
-  done.className = "note-done";
-  done.textContent = "Done";
-  done.addEventListener("click", () => { editing = null; render(); });
-
-  box.append(tagRow, field, done);
-  return box;
-}
-
-
 function cycleMark(i) {
   const s = state();
   if (s.solved || s.revealed || i === puzzle().given) return;   // the given cat can't be changed
@@ -390,7 +300,7 @@ function showConnections(i) {
 function closeConnectionsOnClick(event) {
   if (highlight === null || longPressed) return;
   clearConnections();
-  // a tap on the card itself stops here, but its ✎ and ✓ buttons still work
+  // a tap on the card itself stops here, but its ✓ button still works
   if (event.target.closest(".card") && !event.target.closest("button")) event.stopPropagation();
 }
 document.addEventListener("click", closeConnectionsOnClick, true);
@@ -456,7 +366,6 @@ function celebrate(then) {
 
 function reset() {
   states[list[current]] = freshState(puzzle());
-  editing = null;
   message.textContent = "";
   clearHint();
   render();
@@ -476,7 +385,6 @@ function go(step) {
   if (lesson() && current + step >= list.length) return showMenu();
   if (lesson() && current + step < 0) return;
   highlight = null;
-  editing = null;
   clearHint();
   legend.innerHTML = "";
   current = (current + step + list.length) % list.length;

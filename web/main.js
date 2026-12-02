@@ -7,12 +7,11 @@
 function showMenu() {
   clearConnections();
   clearHint();
-  editing = null;
   game.hidden = true;
   if (DAILY_MODE) return goHome();
   menu.hidden = false;
   ratingBox.hidden = !general.open;   // a puzzle's rating card belongs to the game, not the menu
-  document.body.classList.remove("playing");
+  document.body.classList.remove("playing", "in-lesson");   // in-lesson hides the text under the board
   renderMenu();
 }
 
@@ -132,7 +131,7 @@ document.getElementById("ask-no")?.addEventListener("click", () => {
 // the timer only runs while a puzzle is open and not finished (and not while the first visit's popup asks)
 // (feedback set: it also stops while the rating card is open, and for good once the rating is sent)
 setInterval(() => {
-  saveProgress();   // also keeps typed notes and comments, which don't render
+  saveProgress();   // also keeps a typed comment, which doesn't render
   if (DAILY_MODE && !home.hidden) updateCountdown();
   if (game.hidden || asking) return;
   const s = state();
@@ -219,12 +218,8 @@ if (DAILY_MODE) {
 }
 document.addEventListener("keydown", event => {
   if (game.hidden) return;
-  // while typing a note, the arrow keys move the cursor, and Escape closes the note
-  if (event.target.tagName === "TEXTAREA") {
-    if (event.key === "Escape") { editing = null; render(); }
-    return;
-  }
-  if (event.key === "Escape" && editing !== null) { editing = null; render(); return; }
+  // while typing in a text box (the solved card's note), the arrow keys move the cursor
+  if (event.target.tagName === "TEXTAREA") return;
   // the arrow keys only work where the arrow buttons show
   if (event.key === "ArrowLeft" && !prevArrow.hidden) go(-1);
   if (event.key === "ArrowRight" && !nextArrow.hidden) go(1);

@@ -157,7 +157,6 @@ function stopAndRate() {
   if (s.sent) return;
   clearHint();
   clearConnections();
-  editing = null;
   s.cardOpen = true;
   render();
 }

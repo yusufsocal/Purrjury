@@ -14,21 +14,11 @@ const LIGHT_COATS = new Set(["white", "yellow"]);
 const MARKS = ["unknown", "honest", "liar"];   // tapping a cat goes through these in order
 const LEVELS = ["easy", "medium", "hard", "tricky", "unrated"];   // menu order. "unrated": puzzles from before levels existed
 
-// your own marks on a cat (with the pen button), shown as small chips on the card
-const TAGS = [
-  { id: "q", label: "?", title: "Not sure yet" },
-  { id: "bang", label: "!", title: "Come back to this" },
-  { id: "blue", label: "", title: "Blue group" },
-  { id: "purple", label: "", title: "Purple group" },
-];
-
 // a fresh start for a puzzle: every cat unknown, except the one an easy puzzle gives you
 function freshState(p) {
   return {
     marks: p.cats.map((_, i) => i === p.given ? (p.liars[i] ? "liar" : "honest") : "unknown"),
     used: p.cats.map(() => false),
-    notes: p.cats.map(() => ""),   // your own note for every cat
-    tags: p.cats.map(() => []),    // ids from TAGS
     checks: 0, wrongChecks: 0, hints: 0, seconds: 0, solved: false, revealed: false,
     tour: {},    // lesson 4: the tour steps you've done, e.g. { note: true }
     moves: 0,                         // how many marks you've made, to number them
@@ -78,7 +68,7 @@ const ids = [];   // ids[i]: the id a daily puzzle is saved under ("daily-2026-1
 // Each puzzle is saved under its own id, so a changed puzzle list can't mix them up.
 // The daily's saved puzzles are also its history: the streak, past days and your times all come from them.
 const SAVE_KEY = FEEDBACK ? "purrjury-progress-feedback" : DAILY_MODE ? "purrjury-progress-daily" : null;
-const SAVED_FIELDS = ["marks", "used", "notes", "tags", "checks", "wrongChecks", "hints", "seconds", "solved",
+const SAVED_FIELDS = ["marks", "used", "checks", "wrongChecks", "hints", "seconds", "solved",
   "revealed", "tour", "moves", "markedAt", "cardOpen", "sent", "hard", "fun", "comment", "firstMarkAt", "playedOn"];
 
 function puzzleId(i) {
@@ -122,7 +112,6 @@ let highlightTimer = null;   // clears the highlight after a few seconds
 let hintCards = new Set();   // cards outlined by the last hint
 let hintFinds = [];          // the cats that hint's clue finds, shown when you press Hint again
 let hintFound = new Set();   // those cats, once they're shown
-let editing = null;          // the cat whose notes and tags are open, or null
 let pressTimer = null;       // for long-press on phones
 let longPressed = false;     // true right after a long-press, so the tap after it doesn't change the mark
 const HIGHLIGHT_SECONDS = 6;
