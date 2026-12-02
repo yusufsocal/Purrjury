@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- A4 poster in the site's navy theme (same puzzle and text as poster.html). Open it in a browser and print (Ctrl+P):
+     A4, margins "None", background graphics on. The QR code points at the /play short link (web/play/index.html),
+     with ?from=poster-navy so PostHog can tell its players apart from the old white poster's. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Purrjury poster (navy)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    /* the navy theme's colors, copied from web/style.css (:root[data-theme="navy"]) */
+    :root {
+      --bg: #1e3446;
+      --card: #f3e9d6;
+      --card-edge: #12212d;
+      --page-ink: #f3ede2;
+      --page-muted: #a9bccb;
+      --ink: #2d2a26;
+      --muted: #8a8378;
+      --honest: #3d9458;
+      --liar: #c4523b;
+      --hint: #e0a020;
+    }
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; }
+    /* the site's font */
+    body { margin: 0; background: #888; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    /* one cream A4 page with a navy box inside it, everything centered in a column.
+       The edge also hides that most printers can't print to the very edge */
+    .page {
+      width: 210mm; height: 297mm; margin: 0 auto; padding: 10mm; background: var(--card);
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .box {
+      height: 100%; padding: 14mm 10mm; border-radius: 6mm;
+      background: var(--bg); color: var(--page-ink);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;   /* keep the navy when printing */
+    }
+    /* the pixel logo from the site (web/logo.png, 143x43), blown up with sharp pixels */
+    .logo { width: 160mm; height: auto; image-rendering: pixelated; display: block; }
+    .tagline { font-size: 26pt; font-weight: 700; margin: 5mm 0 0; }
+    /* the little puzzle: two cat cards like on the game's computer screen (the cat with its name and color
+       on the left, the clue on the right), cream cards like the navy theme */
+    .cards { display: flex; gap: 6mm; width: 100%; }
+    .card {
+      flex: 1; display: flex; align-items: center; gap: 4mm;
+      padding: 4mm 5mm; border: 0.7mm solid var(--card-edge); border-radius: 4mm;
+      background: var(--card); color: var(--ink);
+    }
+    .cat { display: flex; flex-direction: column; align-items: center; flex: none; }
+    .cat img { width: 26mm; height: 26mm; image-rendering: pixelated; }
+    .name { font-size: 15pt; font-weight: 700; }
+    .color { font-size: 10pt; color: var(--muted); }
+    .clue { flex: 1; font-size: 17pt; line-height: 1.35; text-align: left; margin: 0; }
+    .ask { font-size: 22pt; font-weight: 700; margin: 6mm 0 0; }
+    /* the QR code sits on a cream square: phones read dark-on-light codes best */
+    #qr {
+      display: inline-flex; justify-content: center; padding: 5mm;
+      background: var(--card); border: 0.7mm solid var(--card-edge); border-radius: 4mm;
+    }
+    #qr img, #qr canvas { width: 70mm; height: 70mm; image-rendering: pixelated; }
+    .scan { font-size: 22pt; font-weight: 700; margin: 5mm 0 1mm; color: var(--hint); }
+    .url { font-size: 15pt; margin: 0; color: var(--page-muted); }
+    @media print { body { background: none; } .page { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+  <div class="box">
+    <div>
+      <img class="logo" src="../web/logo.png" alt="Purrjury">
+      <p class="tagline">Trust no cat.</p>
+    </div>
+
+    <!-- Mochi is the liar, Pip is honest (if Mochi were honest, Pip would be too, and then Pip's clue would be false).
+         The faces follow the clues' words like in the game: "both honest" is happy, "is a liar" is angry. -->
+    <div>
+      <div class="cards">
+        <div class="card">
+          <div class="cat">
+            <img src="../web/sprites/cat_ginger_happy.png" alt="">
+            <span class="name">Mochi</span>
+            <span class="color">orange</span>
+          </div>
+          <p class="clue">Pip and I are both honest.</p>
+        </div>
+        <div class="card">
+          <div class="cat">
+            <img src="../web/sprites/cat_black_angry.png" alt="">
+            <span class="name">Pip</span>
+            <span class="color">black</span>
+          </div>
+          <p class="clue">Mochi is a liar.</p>
+        </div>
+      </div>
+      <p class="ask">One of these cats is lying.</p>
+    </div>
+
+    <div>
+      <div id="qr"></div>
+      <p class="scan">Scan to play</p>
+      <p class="url">purrjury.com/play</p>
+    </div>
+  </div>
+  </div>
+
+  <script>
+    // drawn big and shrunk by the CSS, so it prints sharp. Navy dots on cream, like the rest of the poster
+    new QRCode(document.getElementById("qr"), {
+      text: "https://purrjury.com/play?from=poster-navy",
+      width: 600, height: 600,
+      colorDark: "#1e3446", colorLight: "#f3e9d6",
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+  </script>
+</body>
+</html>
