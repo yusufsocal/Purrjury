@@ -1,5 +1,5 @@
 # Cat colors used in puzzles. Plain color words, so everyone knows them (also non-native speakers).
-# web/sprites also has coats like calico, tabby and siamese; they are kept for later but not used now.
+# web/sprites has a drawn cat for each of these, plus the tuxedo (the tutorial's guide).
 COLORS = [
     "black",
     "white",
