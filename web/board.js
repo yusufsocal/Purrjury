@@ -75,6 +75,17 @@ function render() {
 
     top.append(sprite, nameLine);
 
+    // when a cat jumps (the solved wave, or a hop because it talks about the long-pressed cat) a little icon
+    // pops up for a moment: it follows the cat's face, which comes from its clue's words, never the answer
+    if (celebrating || card.classList.contains("talked-by")) {
+      const icon = document.createElement("img");
+      const mood = cat.mood || "neutral";
+      icon.className = "jump-icon " + mood;
+      icon.src = `sprites/${mood === "happy" ? "icon_heart" : mood === "angry" ? "icon_angry" : "bubble_mew"}.png`;
+      icon.alt = "";
+      top.append(icon);   // in the cat's own box, so it stays next to the cat whatever the card's layout
+    }
+
     // honest / liar in the bottom corner (the card color shows it too), and a lock on the given cat
     const badge = document.createElement("span");
     badge.className = "badge";
@@ -164,9 +175,10 @@ function render() {
 
 
 // Daily and feedback set: someone who can't find a way in should press Hint, not leave.
-// Puzzles with no cat shown from the start: a line points at Hint until your first mark,
-// and after NUDGE_SECONDS Hint pulses too. With a cat shown (its clue is the way in), both wait
-// until GIVEN_NUDGE_SECONDS. Gone once you've marked a cat or used Hint.
+// Puzzles with no cat shown from the start: Hint pulses after NUDGE_SECONDS. With a cat shown (its clue
+// is the way in), it waits until GIVEN_NUDGE_SECONDS. Gone once you've marked a cat or used Hint.
+// (There used to be a "Not sure where to start? Try Hint" line too. Nobody noticed it in the replays,
+// and on phones it floated over the grid, so it's gone.)
 const NUDGE_SECONDS = 30;
 const GIVEN_NUDGE_SECONDS = 45;
 
@@ -177,13 +189,6 @@ function updateNudge() {
   const nudge = !lesson() && s.moves === 0 && s.hints === 0
     && !s.solved && !s.revealed && !s.cardOpen && !s.sent
     && (p.given == null || s.seconds >= GIVEN_NUDGE_SECONDS);
-  const line = legend.querySelector(".tag-nudge");
-  if (nudge && legend.children.length === 0) {   // only when no hint or connections label is showing
-    showHintLabel("Not sure where to start? Try Hint");
-    legend.firstChild.classList.add("tag-nudge");
-  } else if (!nudge && line) {
-    legend.innerHTML = "";
-  }
   // the lessons have their own guide, which points at Hint itself in lesson 4
   if (!lesson()) hintButton.classList.toggle("point", nudge && s.seconds >= NUDGE_SECONDS);
 }
@@ -208,17 +213,26 @@ function renderSubmitAndShare() {
 // Shrink its font a little at a time until it does (never below MIN_TEXT_PX).
 // On phones the cards just grow, so nothing overflows and nothing shrinks.
 const MIN_TEXT_PX = 10;
+const MIN_TEXT_PX_PHONE_4X4 = 8.5;
 
+// Every clue in a puzzle gets the same size: each one is shrunk until it fits, then they all take the smallest
+// of those sizes, so the board reads as one (a long clue makes the short ones smaller too).
 function fitText() {
-  for (const text of grid.querySelectorAll(".text")) {
+  // a 4x4 on a phone has tiny cards under their cats: its clues may go a bit smaller
+  const min = puzzle().cols >= 4 && matchMedia("(max-width: 600px)").matches ? MIN_TEXT_PX_PHONE_4X4 : MIN_TEXT_PX;
+  const texts = [...grid.querySelectorAll(".text")];
+  let smallest = Infinity;
+  for (const text of texts) {
     const words = text.firstChild;
     text.style.fontSize = "";
     let size = parseFloat(getComputedStyle(text).fontSize);
-    while (words.getBoundingClientRect().height > text.clientHeight + 1 && size > MIN_TEXT_PX) {
+    while (words.getBoundingClientRect().height > text.clientHeight + 1 && size > min) {
       size -= 0.5;
       text.style.fontSize = size + "px";
     }
+    smallest = Math.min(smallest, size);
   }
+  for (const text of texts) text.style.fontSize = smallest + "px";
 }
 
 // a lesson's bubble is measured for the window's width, so a resize measures it again (render also fits the text)

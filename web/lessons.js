@@ -59,7 +59,7 @@ function renderLesson() {
   lessonBox.classList.toggle("roomy", puzzle().cats.length <= 4);   // tiny grid: room for a big guide
   const guide = document.createElement("img");
   guide.className = "guide";
-  guide.src = `sprites/cat_tuxedo_${s.solved ? "happy" : "neutral"}.png`;   // happy once the lesson is solved
+  guide.src = "sprites/guide_fancy.png";   // the narrator: the tuxedo with top hat, monocle and bow tie
   guide.alt = "";
   const bubble = document.createElement("div");
   bubble.className = "bubble";
