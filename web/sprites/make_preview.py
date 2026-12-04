@@ -1,19 +1,29 @@
-"""The link preview picture and the tab icon, made from the cat sprites.
+"""The link preview picture and the tab icon, made from the cat sprites (the drawn tuxedo, cat_tuxedo_*.png).
 
   og.png                pixel PURRJURY with two tuxedo cats behind it (happy and angry), 1200x630,
                         what chat apps and social sites show when someone shares the link
   favicon.png           the happy tuxedo's head, 32x32, the browser tab icon
   apple-touch-icon.png  the same head, 180x180, for "Add to Home Screen" on phones
   logo.png              the same PURRJURY and cats on a clear background, small, for the site's header
-  logo.png              the same PURRJURY and cats on a clear background, small, for the site's header
 
 Run it from anywhere: python web/sprites/make_preview.py. It writes into web/.
 """
 import os
 from PIL import Image
-from make_cats import build, render, hexrgb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def hexrgb(colour):
+    """"#e3893d" as (227, 137, 61)."""
+    return tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def tuxedo(mood):
+    """The drawn tuxedo cat, 32x32, in a mood: neutral, happy or angry."""
+    return Image.open(os.path.join(HERE, f"cat_tuxedo_{mood}.png")).convert("RGBA")
+
+
 WEB = os.path.dirname(HERE)
 
 SCALE = 7                      # screen pixels per sprite pixel, the same for the letters and the cats
@@ -32,7 +42,7 @@ WORD = "PURRJURY"
 GAP = 1                        # font cells between letters
 
 BG = "#efe6d2"                 # the cream of the sprite preview
-OUTLINE = "#2b1d16"            # the sprites' outline colour
+OUTLINE = "#2b1d16"            # a dark outline around the letters
 FILL, SHADE, LIGHT = "#e3893d", "#bf6a26", "#eda05a"   # the ginger coat's colours
 
 WORD_W = (len(WORD) * 5 + (len(WORD) - 1) * GAP) * CELL
@@ -73,7 +83,7 @@ def draw(bg):
     sit = Y0 - 1 + CAT_DROP
     for k, mood in ((1, "happy"), (5, "angry")):
         x = (letter_x(k) + letter_x(k + 1) + 5 * CELL) // 2 - 16
-        img.alpha_composite(render(build("tuxedo", mood), "tuxedo"), (x, sit - 29))   # sprite row 29 is its bottom
+        img.alpha_composite(tuxedo(mood), (x, sit - 31))   # sprite row 31 is its bottom
     word = letter_pixels()
     for xy in outline(word):
         put(img, xy, OUTLINE)
@@ -96,10 +106,10 @@ def logo():
 
 def head(size):
     """The happy tuxedo with tail, square, on a clear background, scaled up to size."""
-    cat = render(build("tuxedo", "happy"), "tuxedo")
-    crop = cat.crop((3, 1, 32, 30))                      # 29x29 around the whole cat with tail
+    cat = tuxedo("happy")
+    crop = cat.crop(cat.getbbox())                       # the whole cat with tail, up to 32x32
     square = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    square.alpha_composite(crop, (1, 1))
+    square.alpha_composite(crop, ((32 - crop.width) // 2, (32 - crop.height) // 2))
     return square.resize((size, size), Image.NEAREST)
 
 
