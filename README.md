@@ -60,3 +60,5 @@ Each clue means exactly what it says, nothing more. A new 3x3 and 4x4 come out e
 MEEEEEEEEE
 
 Purrjury is made by myself, inspired by Clues by Sam.
+
+All illustrations by [Diaspixels](https://vgen.co/Diaspixels).
