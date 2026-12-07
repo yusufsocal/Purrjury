@@ -142,10 +142,20 @@
   <div id="ask" hidden>
     <div id="ask-card">
       <!-- the tutorial's narrator, peeking over the top of the card -->
-      <img id="ask-cat" src="sprites/guide_fancy.png" alt="">
+      <img id="ask-cat" class="popup-cat" src="sprites/guide_fancy.png" alt="">
       <h3>New here?</h3>
       <button id="ask-yes" class="main">Play tutorial</button>
-      <button id="ask-no" class="link">Skip tutorial</button>
+      <button id="ask-no" class="link">Play today's 3x3</button>
+    </div>
+  </div>
+
+  <!-- a returning player's first screen: home with this on top, to pick today's puzzle (showWelcome in main.js) -->
+  <div id="welcome" hidden>
+    <div id="welcome-card">
+      <img class="popup-cat" src="sprites/guide_fancy.png" alt="">
+      <h3>Welcome back!</h3>
+      <div id="welcome-buttons"></div>
+      <button id="welcome-how" class="link">How to play</button>
     </div>
   </div>
   </div>

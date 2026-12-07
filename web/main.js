@@ -128,6 +128,46 @@ document.getElementById("ask-no")?.addEventListener("click", () => {
 });
 
 
+// --- A returning player's popup: "Welcome back!" on top of home ---
+
+// Shown on a plain visit (no # address) while today has a puzzle left to solve. One button per size: the first
+// one still to do is orange, a solved one is green with its time (tapping it opens it, to look at). "How to play"
+// starts the tutorial. Tapping outside the card, or going anywhere, just closes it and leaves home.
+const welcomeBox = document.getElementById("welcome");
+
+function showWelcome() {
+  if (!welcomeBox) return;   // an older cached page without the popup: home, like before
+  const today = todayKey();
+  const indexes = dailyExists(today) ? dayPuzzles(today) : null;
+  if (!indexes || indexes.every(i => states[i].solved)) return;   // nothing left to pick: home it is
+  const buttons = document.getElementById("welcome-buttons");
+  buttons.innerHTML = "";
+  let orange = false;
+  DAILY_SIZES.forEach((size, k) => {
+    const s = states[indexes[k]];
+    const button = document.createElement("button");
+    if (s.solved) {
+      button.className = "done";
+      button.textContent = `${size} solved · ${formatTime(s.seconds)} ✓`;
+    } else {
+      button.textContent = `${s.moves || s.hints ? "Continue" : "Play"} today's ${size}`;
+      if (!orange) button.className = "main";
+      orange = true;
+    }
+    button.addEventListener("click", () => { closeWelcome(); goTo(`${today}/${size}`); });
+    buttons.append(button);
+  });
+  welcomeBox.hidden = false;
+}
+
+function closeWelcome() {
+  if (welcomeBox) welcomeBox.hidden = true;
+}
+
+document.getElementById("welcome-how")?.addEventListener("click", () => { closeWelcome(); startTutorial(); });
+welcomeBox?.addEventListener("click", event => { if (event.target === welcomeBox) closeWelcome(); });
+
+
 // the timer only runs while a puzzle is open and not finished (and not while the first visit's popup asks)
 // (feedback set: it also stops while the rating card is open, and for good once the rating is sent)
 setInterval(() => {
@@ -239,14 +279,20 @@ if (versionLine && typeof PUZZLES_MADE !== "undefined") {
 // so PostHog's "internal and test users" filter can leave out your own plays by player id
 try { window.posthog?.register({ player: playerId() }); } catch {}
 
-// The daily opens straight on today's puzzle (home stays one Back away). On the very first visit a popup
-// on top of it asks about the tutorial. An address after the # (a past day, #how-to-play) opens that instead.
+// The daily, on the very first visit: straight into today's puzzle (home one Back away), with "New here?" on top.
+// After that: home, with "Welcome back!" on top to pick today's 3x3 or 4x4 (none once both are solved).
+// An address after the # (a shared puzzle, past days, #how-to-play) opens that instead, with no popup.
 // The practice page: the first visit starts with the tutorial, after that it's behind the "How to play" button.
 let seenTutorial = true;
 try { seenTutorial = localStorage.getItem(SEEN_KEY) === "1"; } catch {}
 if (DAILY_MODE) {
   window.addEventListener("popstate", route);   // the back and forward buttons
   if (location.hash) route();
-  else if (openToday() && !seenTutorial && LESSON_LIST.length) askTutorial();
+  else if (!seenTutorial && LESSON_LIST.length) {
+    if (openToday()) askTutorial();
+  } else {
+    route();
+    showWelcome();
+  }
 } else if (!seenTutorial && LESSON_LIST.length) startTutorial();
 else showMenu();

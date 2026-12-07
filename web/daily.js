@@ -130,6 +130,7 @@ function route() {
 // tidy up the screen you're leaving: a solved puzzle's card sends its time, hints close
 function leaveScreen() {
   if (asking) closeAsk();   // the first visit's popup (main.js) goes with its puzzle
+  closeWelcome();           // and a returning player's, with home
   if (!game.hidden && dayOf[list[current]] && state().cardOpen) {
     sendDaily(list[current]);
     state().cardOpen = false;

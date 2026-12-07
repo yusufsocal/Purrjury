@@ -194,7 +194,7 @@ button:hover { border-color: var(--muted); }
    and "Purrfect!" pops in above the grid. Phones bounce the whole card, their cat picture is the faint one. */
 .card.wave .sprite { animation: hop 0.5s ease-out var(--wave) both; }
 @keyframes card-bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
-.tag-purr { font-size: 1rem; color: var(--honest); animation: name-grow 0.45s ease-out; }
+.tag.tag-purr { font-size: 1rem; border-color: var(--honest); animation: name-grow 0.45s ease-out; }
 @media (max-width: 600px) { .card.wave { animation: card-bounce 0.45s ease-out var(--wave) both; } }
 @media (prefers-reduced-motion: reduce) { .card.wave, .card.wave .sprite, .tag-purr { animation: none; } }
 /* the little icon over a jumping cat (heart, anger mark or "mew", from its face): pops up with the hop, then fades.
@@ -224,8 +224,12 @@ button:hover { border-color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) { .jump-icon { animation: none; } }
 #legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; min-height: 1.6em; margin: 0 0 10px; }
-.tag { font-size: 0.8rem; font-weight: 600; }
-.tag-by { color: var(--page-ink); }
+/* every label is a card-colored pill with dark text, so it reads on any background (and over the grid on phones).
+   Its edge says what it is: amber for a hint, blue for connections, green for Purrfect */
+.tag { font-size: 0.8rem; font-weight: 600; padding: 2px 10px; border-radius: 8px; background: var(--card); color: var(--ink); border: 2px solid var(--card-edge); }
+.tag-by { border-color: var(--about); }
+/* phones: the label sits in the held cat's card, in the outline's blue (darker, so it reads on the card) */
+.card .text.about-label { color: #2559b8; font-weight: 700; }
 
 /* hint: dashed outline around the clues you can use right now */
 /* a card a hint (or the guide) points at: it pulses, a glow that grows and fades */
@@ -239,7 +243,7 @@ button:hover { border-color: var(--muted); }
 /* pressing Hint again: the cat that clue finds gets a dashed outline */
 .card.hint-found { outline: 3px dashed var(--hint); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .card.hint, .point { animation: none; } }
-.tag-hint { color: var(--hint); }
+.tag-hint { border-color: var(--hint); }
 
 /* menu: pick a grid size, then a difficulty */
 #menu { text-align: center; margin: 24px 0; }
@@ -390,31 +394,35 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
 .rating-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .rating-buttons .main { border-color: var(--ink); font-weight: 600; }
 
-/* the first visit's "New here?" popup: in the middle, the puzzle dimmed well back behind it and not tappable.
-   The guide cat sits on the card's top edge; Play tutorial is the big orange choice, Skip only a small link. */
-#ask {
+/* The two popups, built the same: the first visit's "New here?" (over today's puzzle) and a returning player's
+   "Welcome back!" (over home). In the middle, dimmed well back behind, nothing under it tappable.
+   The narrator sits on the card's top edge; the orange button is the obvious choice, the rest smaller. */
+#ask, #welcome {
   position: fixed; inset: 0; z-index: 40; padding: 16px;
   display: flex; align-items: center; justify-content: center; background: #0a141ecc;
 }
-#ask[hidden] { display: none; }
-#ask-card {
+#ask[hidden], #welcome[hidden] { display: none; }
+#ask-card, #welcome-card {
   position: relative; width: min(320px, 100%); padding: 44px 20px 12px; text-align: center;
   background: var(--card); color: var(--ink); border: 2px solid var(--card-edge); border-radius: 14px;
 }
-#ask-cat {
+.popup-cat {
   /* the fancy narrator, 31x47: same body size as a 88px cat, the top hat sticks up above it */
   position: absolute; left: 50%; top: calc(-48px - 88px * 15 / 32); transform: translateX(-50%);
   width: calc(88px * 31 / 32); height: calc(88px * 47 / 32); image-rendering: pixelated;
 }
-#ask-card h3 { margin: 0 0 14px; font-size: 1.45rem; font-weight: 800; }
-#ask-card button { display: block; width: 100%; }
-#ask-card .link {
+:is(#ask-card, #welcome-card) h3 { margin: 0 0 14px; font-size: 1.45rem; font-weight: 800; }
+:is(#ask-card, #welcome-card) button { display: block; width: 100%; }
+#welcome-card button + button { margin-top: 8px; }
+:is(#ask-card, #welcome-card) .link {
   margin-top: 10px; padding: 4px; border: none; background: none;
   font-size: 0.9rem; color: var(--muted); text-decoration: underline;
 }
-/* Show me how: the logo's orange, so it's the obvious choice */
-#ask-card .main { background: #e0773a; border-color: #c4602a; color: #fff; font-weight: 700; }
-#ask-card .main:hover { background: #d0692f; }
+/* the logo's orange, so it's the obvious choice */
+:is(#ask-card, #welcome-card) .main { background: #e0773a; border-color: #c4602a; color: #fff; font-weight: 700; }
+:is(#ask-card, #welcome-card) .main:hover { background: #d0692f; }
+/* a puzzle already solved today: green, with its time */
+#welcome-card .done { background: var(--honest-bg); border-color: var(--honest); color: var(--ink); }
 
 #timer { font-variant-numeric: tabular-nums; color: var(--page-muted); min-width: 3em; }
 #message { text-align: center; min-height: 1.5em; font-weight: 600; }
@@ -523,11 +531,10 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
   /* the hint / connections label floats over the grid instead of taking a row, just above the buttons */
   #legend {
     position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); z-index: 20; width: max-content; max-width: calc(100% - 20px);
-    margin: 0; min-height: 0; padding: 2px 10px;
-    background: #fffe; border-radius: 8px; box-shadow: 0 1px 4px #0002;
+    margin: 0; min-height: 0;
   }
   #legend:empty { display: none; }
-  #legend { color: var(--ink); }
+  .tag { box-shadow: 0 1px 4px #0004; }   /* lifts it off the cards under it */
   .controls { margin: 6px 0 0; flex-wrap: wrap; gap: 8px; }
   .controls button { padding: 6px 12px; }
 
@@ -555,10 +562,3 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
   .badge { bottom: auto; top: 3px; left: 4px; right: auto; z-index: 2; }
 }
 
-/* navy, computer: the hint and connections label sits on the background, so it gets a light pill for its colors */
-@media (min-width: 601px) {
-  :root[data-theme="navy"] #legend:not(:empty) {
-    width: max-content; max-width: 100%; margin-inline: auto; padding: 2px 10px;
-    background: var(--card); color: var(--ink); border-radius: 8px;
-  }
-}
