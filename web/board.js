@@ -106,6 +106,11 @@ function render() {
     // the words go in a span, so fitText can measure them against the space the card has
     const words = document.createElement("span");
     words.textContent = cat.text;
+    // phones: the held cat's clue makes room for the label, so nothing floats over the other clues
+    if (i === highlight && onPhone()) {
+      words.textContent = connectionsLabel(i);
+      text.classList.add("about-label");
+    }
     text.append(words);
 
     // small button to grey out a clue you're done with
@@ -290,18 +295,30 @@ function submit() {
 }
 
 
+const onPhone = () => matchMedia("(max-width: 600px)").matches;
+
+// what the blue outlines mean, or that there are none
+function connectionsLabel(i) {
+  const p = puzzle();
+  const name = p.cats[i].name;
+  return p.cats.some(cat => cat.mentions.includes(i)) ? `Cats in blue talk about ${name}` : `No cats talk about ${name}`;
+}
+
+
 // the cats that talk about cat i (right click or long-press it). The other way round isn't shown:
 // a clue's own text already says which cats it talks about.
 function showConnections(i) {
-  const cat = puzzle().cats[i];
   clearHint();
   highlight = i;
-  // small label so you know what the outlines mean
+  // small label so you know what the outlines mean: above the grid on a computer,
+  // inside the held cat's card on a phone (see render)
   legend.innerHTML = "";
-  const tag = document.createElement("span");
-  tag.className = "tag tag-by";
-  tag.textContent = `cats that talk about ${cat.name}`;
-  legend.append(tag);
+  if (!onPhone()) {
+    const tag = document.createElement("span");
+    tag.className = "tag tag-by";
+    tag.textContent = connectionsLabel(i);
+    legend.append(tag);
+  }
   clearTimeout(highlightTimer);
   highlightTimer = setTimeout(clearConnections, HIGHLIGHT_SECONDS * 1000);
   render();
