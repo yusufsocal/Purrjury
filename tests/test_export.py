@@ -5,8 +5,8 @@ import json
 import export as export_module
 from datetime import date
 
-from export import (TRICK_MIN_LEVEL, clue_table, daily_level, export, export_daily, has_trick_clue, liar_count,
-                    make_puzzle, read_daily_month)
+from export import (BIG_LEVEL_SCORES, LEVEL_SCORES, TRICK_MIN_LEVEL, clue_table, daily_level, export, export_daily,
+                    has_trick_clue, liar_count, make_puzzle, read_daily_month)
 from purrjury.engine.checker import find_solutions
 from purrjury.engine.solver import LEVELS
 from purrjury.board.world import make_world
@@ -135,3 +135,30 @@ def test_daily_level_is_the_same_for_the_same_day():
     day = date(2026, 11, 13)
     assert daily_level(day, 3, 3) == daily_level(day, 3, 3)
     assert {daily_level(date(2026, 11, d), 4, 4) for d in range(1, 31)} == {"medium", "hard", "tricky"}
+
+
+def test_every_puzzle_scores_within_its_level(tmp_path):
+    for p in export([(3, 3)], count=3, path=str(tmp_path / "p.js"), first_seed=41):
+        lowest, highest = LEVEL_SCORES[p["level"]]
+        assert lowest <= p["score"] <= highest
+
+
+def test_level_scores_have_no_gaps():
+    """Each level starts where the one before it stops."""
+    for scores in (LEVEL_SCORES, BIG_LEVEL_SCORES):
+        bands = list(scores.values())
+        assert all(easier[1] == harder[0] for easier, harder in zip(bands, bands[1:]))
+
+
+def test_remake_replaces_saved_days_with_new_seeds(tmp_path, monkeypatch):
+    """A new seed too, so the results sheet can tell a remade puzzle from the old one."""
+    monkeypatch.setattr(export_module, "DAILY_SIZES", [(3, 3)])
+    folder, first = str(tmp_path), date(2026, 11, 1)
+    export_daily(3, start=first, folder=folder, log=lambda _: None)
+    before = read_daily_month(str(tmp_path / "2026-11.js"))
+    export_daily(2, start=date(2026, 11, 2), folder=folder, log=lambda _: None, remake=True)
+    after = read_daily_month(str(tmp_path / "2026-11.js"))
+
+    assert after["2026-11-01"] == before["2026-11-01"]   # before the start: untouched
+    for day in ("2026-11-02", "2026-11-03"):
+        assert after[day][0]["seed"] != before[day][0]["seed"]

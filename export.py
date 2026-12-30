@@ -10,6 +10,7 @@ import os
 import random
 from datetime import date, datetime, timedelta
 
+from purrjury.engine.difficulty import clues_read
 from purrjury.engine.path_generator import PathSettings, generate_path_puzzle
 from purrjury.engine.solver import BIG_GRID, LEVELS, involved, levels_for
 from purrjury.statements import ALL_STATEMENTS, MostLiarNeighbors
@@ -29,21 +30,28 @@ ABOUT_ME = 1.0
 # What each level asks of the path generator (see PathSettings). Harder levels: clues reveal fewer cats
 # at once and fewer clues work at the same time (more searching).
 # Every level shows one cat from the start, and that cat's clue is the way in: playtesters had to guess
-# to get into puzzles without one (Nov 2026). Playtesting decides these, they're just a first guess.
-# chain: how often the cat you just found gives the next step. Always on easy and medium. Lower on hard and
-# tricky, to leave room for clues that expose their own speaker, which you have to go and look for.
+# to get into puzzles without one (Nov 2026).
+# chain: how often the cat you just found gives the next step. Lower on harder levels, to leave room for clues
+# that expose their own speaker, which you have to go and look for.
+# These only aim for a level. The finished puzzle's score decides if it gets there (see LEVEL_SCORES).
 LEVEL_SETTINGS = {
     "easy":   PathSettings(max_cats_per_step=2, max_choices=3, openers=1, given=True, chain=1.0,
                            clue_types=EASY_STATEMENTS),
-    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=1.0, about_me=ABOUT_ME),
-    "hard":   PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.7, about_me=ABOUT_ME),
+    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=0.7, about_me=ABOUT_ME),
+    "hard":   PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.3, about_me=ABOUT_ME),
 }
 # A big grid (BIG_GRID cats or more) is one level up, so it gets its own steps between medium and tricky
 BIG_LEVEL_SETTINGS = {
-    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=1.0, about_me=ABOUT_ME),
+    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=0.9, about_me=ABOUT_ME),
     "hard":   PathSettings(max_cats_per_step=1, max_choices=3, openers=2, given=True, chain=0.7, about_me=ABOUT_ME),
-    "tricky": PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.7, about_me=ABOUT_ME),
+    "tricky": PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.4, about_me=ABOUT_ME),
 }
+
+# What a finished puzzle must score to count as its level: about how many clues you read to solve it
+# (see difficulty.py), from the first number up to but not including the second.
+# First guesses from Dec 2026: compare them with real solve times once people have played these for a month.
+LEVEL_SCORES = {"easy": (0, 12), "medium": (12, 20), "hard": (20, float("inf"))}
+BIG_LEVEL_SCORES = {"medium": (0, 40), "hard": (40, 60), "tricky": (60, float("inf"))}
 
 
 def liar_count(n_cats):
@@ -55,14 +63,21 @@ def make_puzzle(rows, cols, level, seed):
     """The puzzle a seed makes for a level: (grid, world, steps, given), or None if it didn't work out.
 
     The same seed always makes the same puzzle, so a saved seed can be turned back into its puzzle.
-    None also when a trick clue ends up in a level below TRICK_MIN_LEVEL.
+    None also when a trick clue ends up in a level below TRICK_MIN_LEVEL, or when the puzzle turns out
+    easier or harder than its level (LEVEL_SCORES).
     """
     random.seed(seed)
-    settings = (BIG_LEVEL_SETTINGS if rows * cols >= BIG_GRID else LEVEL_SETTINGS)[level]
+    big = rows * cols >= BIG_GRID
+    settings = (BIG_LEVEL_SETTINGS if big else LEVEL_SETTINGS)[level]
     result = generate_path_puzzle(rows, cols, liar_count(rows * cols), settings)
     if result is None:
         return None
     if LEVELS.index(level) < LEVELS.index(TRICK_MIN_LEVEL) and has_trick_clue(result[0]):
+        return None
+    grid, _world, _steps, given = result
+    score = clues_read(grid, given)
+    lowest, highest = (BIG_LEVEL_SCORES if big else LEVEL_SCORES)[level]
+    if score is None or not lowest <= score < highest:
         return None
     return result
 
@@ -122,11 +137,25 @@ def puzzle_to_dict(grid, world, seed, level, given=None):
     }
 
 
+def make_puzzle_dict(rows, cols, level, seed):
+    """The same puzzle as make_puzzle, as a dict for the page. None if the seed didn't work out.
+
+    Its score is saved with it, so it can be compared with real solve times later. The page doesn't use it.
+    """
+    result = make_puzzle(rows, cols, level, seed)
+    if result is None:
+        return None
+    grid, world, _steps, given = result
+    puzzle = puzzle_to_dict(grid, world, seed, level, next(iter(given)) if given else None)
+    puzzle["score"] = round(clues_read(grid, given), 1)
+    return puzzle
+
+
 def export(sizes, count, path="web/puzzles.js", first_seed=None, max_tries=MAX_TRIES):
     """Generate count puzzles for every difficulty level of every size, and write them to path.
 
     Each level is built on purpose by the path generator with its own settings (LEVEL_SETTINGS),
-    instead of making random puzzles and rating them afterwards.
+    then scored to check that it really is that hard (LEVEL_SCORES).
     Returns the puzzles, sorted by size and then from easy to hard.
     """
     seed = first_seed if first_seed is not None else random.randrange(1_000_000)
@@ -140,12 +169,10 @@ def export(sizes, count, path="web/puzzles.js", first_seed=None, max_tries=MAX_T
                 if made == count:
                     break
                 seed += 1
-                result = make_puzzle(rows, cols, level, seed)
-                if result is None:
+                puzzle = make_puzzle_dict(rows, cols, level, seed)
+                if puzzle is None:
                     continue
-                grid, world, _steps, given = result
-                given_cat = next(iter(given)) if given else None
-                puzzles.append(puzzle_to_dict(grid, world, seed, level, given_cat))
+                puzzles.append(puzzle)
                 made += 1
             if made < count:
                 print(f"Only found {made} {level} {rows}x{cols} puzzles, wanted {count}")
@@ -174,22 +201,21 @@ def daily_level(day, rows, cols):
     return random.Random(f"{day.isoformat()} {rows}x{cols}").choice(levels_for(rows, cols))
 
 
-def make_daily(day):
+def make_daily(day, skip=()):
     """The day's puzzles, 3x3 first, as dicts for the page.
 
     Seeds come from the date (2026-11-13 3x3 tries 20261113000, 20261113001, ..., the 4x4 starts at ...500),
     so a day can always be made again from its date.
+    skip: seeds not to use. A remade puzzle gets a new one, so the results sheet can tell it from the old puzzle.
     """
     puzzles = []
     for k, (rows, cols) in enumerate(DAILY_SIZES):
         level = daily_level(day, rows, cols)
         first = int(day.strftime("%Y%m%d")) * 1000 + k * 500
         for seed in range(first, first + DAILY_TRIES):
-            result = make_puzzle(rows, cols, level, seed)
-            if result is not None:
-                grid, world, _steps, given = result
-                given_cat = next(iter(given)) if given else None
-                puzzles.append(puzzle_to_dict(grid, world, seed, level, given_cat))
+            puzzle = make_puzzle_dict(rows, cols, level, seed) if seed not in skip else None
+            if puzzle is not None:
+                puzzles.append(puzzle)
                 break
         else:
             raise RuntimeError(f"no {level} {rows}x{cols} puzzle for {day} in {DAILY_TRIES} seeds")
@@ -221,10 +247,11 @@ def daily_dates(folder):
     return sorted(dates)
 
 
-def export_daily(days, start=None, folder=DAILY_DIR, log=print):
+def export_daily(days, start=None, folder=DAILY_DIR, log=print, remake=False):
     """Add `days` new days of daily puzzles after the last saved day (or from `start`, default today).
 
     Days already saved are never made again or changed: old puzzles stay the same, whatever the code does now.
+    Only remake=True replaces them, for days nobody has played yet.
     Also writes days.js: the first and last day, which the page needs before it loads a month.
     Returns the dates it added.
     """
@@ -237,9 +264,10 @@ def export_daily(days, start=None, folder=DAILY_DIR, log=print):
         day = start + timedelta(days=i)
         path = os.path.join(folder, f"{day:%Y-%m}.js")
         month = read_daily_month(path)
-        if day.isoformat() in month:
+        old = month.get(day.isoformat(), [])
+        if old and not remake:
             continue   # already made: leave it alone
-        puzzles = make_daily(day)
+        puzzles = make_daily(day, skip=[p["seed"] for p in old])
         month[day.isoformat()] = puzzles
         # saved after every day, so stopping halfway keeps what's done
         write_daily_month(path, f"{day:%Y-%m}", dict(sorted(month.items())))
@@ -274,10 +302,14 @@ def main():
                         help="add this many days of daily puzzles to web/daily/ instead (after the last saved day)")
     parser.add_argument("--start", type=date.fromisoformat, metavar="YYYY-MM-DD",
                         help="with --daily: the first day to make (default: the day after the last saved one, or today)")
+    parser.add_argument("--remake", action="store_true",
+                        help="with --daily and --start: also replace days that are already saved (only future days)")
     args = parser.parse_args()
 
+    if args.remake and (not args.daily or not args.start or args.start <= date.today()):
+        parser.error("--remake needs --daily and a --start after today: puzzles people have played never change")
     if args.daily:
-        added = export_daily(args.daily, start=args.start)
+        added = export_daily(args.daily, start=args.start, remake=args.remake)
         print(f"Added {len(added)} days to {DAILY_DIR}")
         return
     puzzles = export(args.sizes, args.count, path=args.path, first_seed=args.seed)
