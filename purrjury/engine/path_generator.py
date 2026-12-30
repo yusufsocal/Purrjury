@@ -27,19 +27,22 @@ from purrjury.board.grid import get_cat, load_names, make_grid
 from purrjury.board.world import make_world
 from purrjury.engine.generator import add_cat_sounds, vary_wordings
 from purrjury.engine.solver import forced_cats, solve
-from purrjury.statements import ALL_STATEMENTS
+from purrjury.statements import ALL_STATEMENTS, AboutMe
 
 
 # The clue mix: no kind of clue (see Statement.kind) may fill more than this share of the cats,
 # so a puzzle doesn't read like the same sentence over and over. At least 1 of each is always allowed.
 KIND_SHARE = 0.2
 # Kinds that get less room: either/or clues are long and all read the same, and "connected" clues
-# stand out, so more than 1 on a 3x3 (2 on a 4x4) feels like too many
-KIND_SHARE_OVERRIDES = {"either_or": 0.08, "next_to": 0.1}
+# stand out, so more than 1 on a 3x3 (2 on a 4x4) feels like too many. Clues about every row, or about every
+# cat's neighbors, make you look at the whole grid: 1 is enough
+KIND_SHARE_OVERRIDES = {"either_or": 0.08, "next_to": 0.1, "next_to_both": 0.08, "every_line": 0.08,
+                        "most_neighbors": 0.08}
 
 # The kinds of clue a shown cat may open the puzzle with. One is picked before building starts: with fully
 # random clues nearly every puzzle opened with an either/or, the kind that fits most often.
-OPENER_KINDS = ["is", "pair", "next_to", "only", "all_same", "odd", "count", "compare", "either_or"]
+OPENER_KINDS = ["is", "pair", "next_to", "only", "all_same", "odd", "count", "compare", "either_or",
+                "next_to_both"]
 
 
 @dataclass
@@ -52,6 +55,7 @@ class PathSettings:
     given: bool = False           # easy puzzles: the first cat on the path is shown from the start
     shown_first: bool = True      # with a shown cat: its own clue is the first step (off: any clue may be)
     chain: float = 1.0            # how often the cat found last gets to say the next step's clue (0 to 1)
+    about_me: float = 0.0         # how often to try for a clue about "the cats that talk about me" (0 to 1)
     tries_per_step: int = 300     # random statements to try before giving up on a step
     clue_types: tuple = None      # the statement types to use, None for all of them (ALL_STATEMENTS)
 
@@ -78,6 +82,8 @@ def generate_path_puzzle(rows, cols, n_liars, settings=PathSettings(), max_attem
         given = {path[0]: world[path[0]]} if settings.given else {}
         steps = solve(grid, given)
         if check_puzzle(grid, steps, settings, given):
+            if settings.about_me and random.random() < settings.about_me:
+                steps = add_about_me(grid, world, steps, settings, given)
             add_cat_sounds(grid)
             vary_wordings(grid)
             return grid, world, steps, given
@@ -236,6 +242,51 @@ def fill_remaining(grid, world, settings, plan):
             else:
                 return False   # tried them all, nothing harmless fits this cat
     return True
+
+
+def add_about_me(grid, world, steps, settings, given):
+    """Swap one cat's clue in a finished puzzle for "... of the cats that talk about me ..." (AboutMe).
+
+    It comes last because it's about everybody else's clues, which can't change after it. The swap only
+    stays if the puzzle still passes every check, and if you really need the new clue to solve it.
+    Returns the steps of the puzzle: new ones after a swap, the same ones if no cat could say it.
+    """
+    cats = [cat for row in grid for cat in row if cat.index not in given]   # the shown cat keeps its opener
+    for cat in random.sample(cats, len(cats)):
+        clue = AboutMe.random(cat.index, grid, world)
+        if clue is None or clue.key() in used_keys(grid) or forced_cats([clue], {}, grid):
+            continue
+        old = cat.statement
+        cat.statement = None
+        needed = not solvable_one_by_one(grid, given)
+        cat.statement = clue
+        new_steps = solve(grid, given) if needed and solvable_one_by_one(grid, given) else None
+        if check_puzzle(grid, new_steps, settings, given) and (settings.chain < 1 or is_chained(grid, given)):
+            return new_steps
+        cat.statement = old
+    return steps
+
+
+def solvable_one_by_one(grid, given):
+    """True if single clues find every cat. Much faster than solve(), which also tries every pair when it's stuck."""
+    clues = [cat.statement for row in grid for cat in row if cat.statement is not None]
+    known = dict(given)
+    found = True
+    while found:
+        found = next((new for clue in clues if (new := forced_cats([clue], known, grid))), None)
+        known.update(found or {})
+    return len(known) == len(grid) * len(grid[0])
+
+
+def is_chained(grid, given):
+    """True if you can solve the whole puzzle by only using the clue of the cat you found last."""
+    known = dict(given)
+    newest = next(iter(known), None)
+    while newest is not None and len(known) < len(grid) * len(grid[0]):
+        found = forced_cats([get_cat(grid, newest).statement], known, grid)
+        known.update(found)
+        newest = next(iter(found), None)
+    return newest is not None
 
 
 def check_puzzle(grid, steps, settings, given):

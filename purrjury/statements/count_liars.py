@@ -33,6 +33,15 @@ EVERYONE_COUNT_TEXTS = {
 AT_LEAST_CHANCE = 0.3
 
 
+def counts_that_fit(area, world, should_be_true):
+    """Every (mode, n) that makes a count of this area true (or false), e.g. [("exactly", 1), ("at_least", 1)].
+    For the small areas of NextToBoth and AboutMe. "At least all" is left out, it's the same as "exactly all"."""
+    count, size = sum(world[i] for i in area), len(area)
+    options = [("exactly", n, count == n) for n in range(size + 1)]
+    options += [("at_least", n, count >= n) for n in range(1, size)]
+    return [(mode, n) for mode, n, is_true in options if is_true == should_be_true]
+
+
 class CountLiars(Statement):
     """'<condition> of <area> are liars', e.g. 'Exactly 2 of my neighbors are liars'."""
 

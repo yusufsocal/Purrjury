@@ -38,6 +38,8 @@ Stuck? Try a "what if". Pick a cat and pretend it's honest. Follow the clues. If
 ## What the words mean
 
 - **Neighbors:** the cats directly above, below, left and right. Not diagonal. A cat is not its own neighbor.
+- **"Next to":** a neighbor. "Next to both Bean and Cleo": a neighbor of Bean and also of Cleo.
+- **"The cats that talk about me":** right click (or long-press) that cat, and they light up.
 - **"Me" and "I" count:** "2 of Bean, Cleo and me" includes the speaker.
 - **Corners:** the four corner cats. **Edges:** every cat on the outside of the grid.
 - **Connected:** the cats touch each other through neighbors, in one group.

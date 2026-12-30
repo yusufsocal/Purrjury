@@ -241,6 +241,43 @@ EVERYONE_NEXT_TO_HONEST_TEXTS = [
 ]
 
 
+# --- The cats two cats share as neighbors (NextToBoth) ---
+# {a} and {b} are names, {b} can be "me". With 2 shared cats the normal counting texts are used
+# ("Exactly one of the cats next to both Felix and me is a liar."), these are for the one cat in between.
+
+BETWEEN_LIAR_TEXTS = [
+    "The cat between {a} and {b} is a liar.",
+]
+
+BETWEEN_HONEST_TEXTS = [
+    "The cat between {a} and {b} is honest.",
+]
+
+
+# --- At least one in every row or column (EveryLine) ---
+# {line} is "row" or "column".
+
+EVERY_LINE_LIAR_TEXTS = [
+    "Every {line} has at least one liar.",
+]
+
+EVERY_LINE_HONEST_TEXTS = [
+    "Every {line} has at least one honest cat.",
+]
+
+
+# --- The cat with the most liars next to it (MostLiarNeighbors) ---
+# "more than any other cat", not "the most": with "the most" players would wonder about a tie.
+
+MOST_NEIGHBORS_TEXTS = [
+    "{name} has more liar neighbors than any other cat.",
+]
+
+MOST_NEIGHBORS_ME_TEXTS = [
+    "I have more liar neighbors than any other cat.",
+]
+
+
 # --- Areas that cover every cat ---
 # Only counts use the whole grid. Every puzzle has at least one liar and at least one honest cat,
 # so "every cat is honest", "at least one liar in total" or "all the cats are the same" are always

@@ -12,12 +12,19 @@ from datetime import date, datetime, timedelta
 
 from purrjury.engine.path_generator import PathSettings, generate_path_puzzle
 from purrjury.engine.solver import BIG_GRID, LEVELS, involved, levels_for
+from purrjury.statements import ALL_STATEMENTS, MostLiarNeighbors
 
 # Give up on a level after this many seeds, in case its settings are too hard to fill
 MAX_TRIES = 200
 
 # Trick clues ("Felix and I are the same type") only appear in puzzles of this level and up
 TRICK_MIN_LEVEL = "hard"
+
+# Easy puzzles skip "Felix has more liar neighbors than any other cat": counting around every cat is a lot at first.
+# They also have no "the cats that talk about me" clues, because you need right click for those
+EASY_STATEMENTS = tuple(s for s in ALL_STATEMENTS if s is not MostLiarNeighbors)
+# How often the other levels try for one of those. Always: it only works out in some puzzles anyway
+ABOUT_ME = 1.0
 
 # What each level asks of the path generator (see PathSettings). Harder levels: clues reveal fewer cats
 # at once and fewer clues work at the same time (more searching).
@@ -26,15 +33,16 @@ TRICK_MIN_LEVEL = "hard"
 # chain: how often the cat you just found gives the next step. Always on easy and medium. Lower on hard and
 # tricky, to leave room for clues that expose their own speaker, which you have to go and look for.
 LEVEL_SETTINGS = {
-    "easy":   PathSettings(max_cats_per_step=2, max_choices=3, openers=1, given=True, chain=1.0),
-    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=1.0),
-    "hard":   PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.7),
+    "easy":   PathSettings(max_cats_per_step=2, max_choices=3, openers=1, given=True, chain=1.0,
+                           clue_types=EASY_STATEMENTS),
+    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=1.0, about_me=ABOUT_ME),
+    "hard":   PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.7, about_me=ABOUT_ME),
 }
 # A big grid (BIG_GRID cats or more) is one level up, so it gets its own steps between medium and tricky
 BIG_LEVEL_SETTINGS = {
-    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=1.0),
-    "hard":   PathSettings(max_cats_per_step=1, max_choices=3, openers=2, given=True, chain=0.7),
-    "tricky": PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.7),
+    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=1.0, about_me=ABOUT_ME),
+    "hard":   PathSettings(max_cats_per_step=1, max_choices=3, openers=2, given=True, chain=0.7, about_me=ABOUT_ME),
+    "tricky": PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.7, about_me=ABOUT_ME),
 }
 
 
