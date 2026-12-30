@@ -23,16 +23,18 @@ TRICK_MIN_LEVEL = "hard"
 # at once and fewer clues work at the same time (more searching).
 # Every level shows one cat from the start, and that cat's clue is the way in: playtesters had to guess
 # to get into puzzles without one (Nov 2026). Playtesting decides these, they're just a first guess.
+# chain: how often the cat you just found gives the next step. Always on easy and medium. Lower on hard and
+# tricky, to leave room for clues that expose their own speaker, which you have to go and look for.
 LEVEL_SETTINGS = {
-    "easy":   PathSettings(max_cats_per_step=2, max_choices=3, openers=1, given=True),
-    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True),
-    "hard":   PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True),
+    "easy":   PathSettings(max_cats_per_step=2, max_choices=3, openers=1, given=True, chain=1.0),
+    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=1.0),
+    "hard":   PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.7),
 }
 # A big grid (BIG_GRID cats or more) is one level up, so it gets its own steps between medium and tricky
 BIG_LEVEL_SETTINGS = {
-    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True),
-    "hard":   PathSettings(max_cats_per_step=1, max_choices=3, openers=2, given=True),
-    "tricky": PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True),
+    "medium": PathSettings(max_cats_per_step=2, max_choices=3, openers=2, given=True, chain=1.0),
+    "hard":   PathSettings(max_cats_per_step=1, max_choices=3, openers=2, given=True, chain=0.7),
+    "tricky": PathSettings(max_cats_per_step=1, max_choices=2, openers=1, given=True, chain=0.7),
 }
 
 

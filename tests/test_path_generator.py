@@ -5,8 +5,8 @@ from collections import Counter
 import pytest
 
 from purrjury.engine.checker import find_solutions
-from purrjury.engine.path_generator import (KIND_SHARE, KIND_SHARE_OVERRIDES, PathSettings, check_puzzle,
-                                            generate_path_puzzle)
+from purrjury.engine.path_generator import (KIND_SHARE, KIND_SHARE_OVERRIDES, OPENER_KINDS, PathSettings,
+                                            check_puzzle, generate_path_puzzle)
 from purrjury.engine.solver import forced_cats, solve
 from purrjury.statements import CountLiars
 from tests.helpers import fixed_grid, is_honest, is_liar
@@ -89,6 +89,32 @@ def test_either_or_and_connected_clues_are_rare(rows, cols, most):
         kinds = [clue.kind() for clue in all_clues(grid)]
         assert kinds.count("either_or") <= 1
         assert kinds.count("next_to") <= most
+
+
+@pytest.mark.parametrize("rows, cols, seed", [(3, 3, 0), (3, 3, 1), (3, 3, 2), (4, 4, 3), (4, 4, 4)])
+def test_full_chain_every_found_cat_gives_the_next_step(rows, cols, seed):
+    """With chain=1 you can solve the whole puzzle by only using the clue of the cat you found last."""
+    settings = PathSettings(given=True, max_cats_per_step=2, chain=1.0)
+    grid, world, _steps, given = make(rows, cols, settings, seed)
+    known = dict(given)
+    newest = next(iter(given))
+    while len(known) < rows * cols:
+        found = forced_cats([grid[newest // cols][newest % cols].statement], known, grid)
+        assert found, f"cat {newest} was just found, but its clue finds nothing"
+        known.update(found)
+        newest = next(iter(found))
+    assert known == dict(enumerate(world))
+
+
+def test_puzzles_open_with_different_kinds_of_clues():
+    kinds = Counter()
+    for seed in range(20):
+        grid, _world, _steps, given = make(3, 3, PathSettings(given=True, max_cats_per_step=2), seed)
+        cat = next(iter(given))
+        kinds[grid[cat // 3][cat % 3].statement.kind()] += 1
+    assert set(kinds) <= set(OPENER_KINDS)
+    assert len(kinds) >= 5
+    assert max(kinds.values()) <= 10   # no kind opens more than half of them
 
 
 # --- check_puzzle on a hand-made puzzle ---

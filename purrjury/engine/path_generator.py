@@ -37,6 +37,10 @@ KIND_SHARE = 0.2
 # stand out, so more than 1 on a 3x3 (2 on a 4x4) feels like too many
 KIND_SHARE_OVERRIDES = {"either_or": 0.08, "next_to": 0.1}
 
+# The kinds of clue a shown cat may open the puzzle with. One is picked before building starts: with fully
+# random clues nearly every puzzle opened with an either/or, the kind that fits most often.
+OPENER_KINDS = ["is", "pair", "next_to", "only", "all_same", "odd", "count", "compare", "either_or"]
+
 
 @dataclass
 class PathSettings:
@@ -47,6 +51,7 @@ class PathSettings:
     openers: int = 1              # the most clues allowed to work with nothing known
     given: bool = False           # easy puzzles: the first cat on the path is shown from the start
     shown_first: bool = True      # with a shown cat: its own clue is the first step (off: any clue may be)
+    chain: float = 1.0            # how often the cat found last gets to say the next step's clue (0 to 1)
     tries_per_step: int = 300     # random statements to try before giving up on a step
     clue_types: tuple = None      # the statement types to use, None for all of them (ALL_STATEMENTS)
 
@@ -135,10 +140,15 @@ def build_along_path(grid, world, path, settings, plan):
     that reveals any one new cat. Either way, every step reveals exactly one cat.
 
     With a cat shown from the start (settings.given), the first step is that cat's own clue: a new player
-    reads the shown cat's clue first, so it should lead straight to the next cat.
+    reads the shown cat's clue first, so it should lead straight to the next cat. The kind of that clue is
+    picked beforehand (OPENER_KINDS), so puzzles don't all open the same way.
+
+    Chaining: after that, the cat found last says the next step's clue (settings.chain is how often).
+    If it can't, any cat may say it, like before.
     """
     known = {path[0]: world[path[0]]} if settings.given else {}
     openers = 0   # clues so far that work with nothing known
+    newest = path[0]   # the cat found last
 
     while len(known) < len(world):
         plan.next_step(known)
@@ -146,19 +156,28 @@ def build_along_path(grid, world, path, settings, plan):
         may_open = openers < settings.openers   # may this clue work with nothing known?
         first_step = settings.given and settings.shown_first and len(known) == 1
         speakers = [path[0]] if first_step else None   # the shown cat goes first
-        statement = (find_clue_for_step(grid, world, known, target, may_open, settings, plan, speakers)
-                     or find_clue_for_step(grid, world, known, None, may_open, settings, plan, speakers))
+        kind = random.choice(OPENER_KINDS) if first_step else None
+
+        statement = None
+        if settings.chain and not first_step and get_cat(grid, newest).statement is None \
+                and random.random() < settings.chain:
+            statement = find_clue_for_step(grid, world, known, None, may_open, settings, plan, [newest])
+        statement = (statement
+                     or find_clue_for_step(grid, world, known, target, may_open, settings, plan, speakers, kind)
+                     or find_clue_for_step(grid, world, known, None, may_open, settings, plan, speakers, kind))
         if statement is None:
             return False   # no clue reveals one new cat, give up on this grid
         get_cat(grid, statement.speaker).statement = statement
         plan.add(statement)
         if forced_cats([statement], {}, grid):
             openers += 1
-        known.update(forced_cats([statement], known, grid))
+        found = forced_cats([statement], known, grid)
+        newest = next(iter(found))   # find_clue_for_step made sure it's exactly one cat
+        known.update(found)
     return True
 
 
-def find_clue_for_step(grid, world, known, target, may_open, settings, plan, speakers=None):
+def find_clue_for_step(grid, world, known, target, may_open, settings, plan, speakers=None, kind=None):
     """A statement that, with the known cats, reveals exactly one new cat. None if none found.
 
     known:    dict {cat index: True if liar}, the cats found so far
@@ -166,6 +185,7 @@ def find_clue_for_step(grid, world, known, target, may_open, settings, plan, spe
     may_open: False when the openers are used up: then the clue must reveal nothing on its own
     plan:     the steps so far, the clue must keep all of them within the limits
     speakers: the cats that may say it, or None for any cat that doesn't have a clue yet
+    kind:     the kind of clue it must be (see Statement.kind), or None for any kind
 
     Tries random speakers that don't have a clue yet, with random statement types.
     statement_type.random(speaker, grid, world) already makes a statement that fits the speaker
@@ -177,6 +197,8 @@ def find_clue_for_step(grid, world, known, target, may_open, settings, plan, spe
         speaker = random.choice(free)
         statement = random.choice(settings.clue_types or ALL_STATEMENTS).random(speaker, grid, world)
         if statement is None or statement.key() in used or kind_full(statement, grid):
+            continue
+        if kind is not None and statement.kind() != kind:
             continue
         found = forced_cats([statement], known, grid)
         if len(found) != 1 or (target is not None and target not in found):

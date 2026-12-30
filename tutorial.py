@@ -19,9 +19,9 @@ from purrjury.statements import CountLiars, Only, PairStatement
 SIMPLE_CLUES = (CountLiars, PairStatement, Only)
 
 # One way through: one cat per clue, one working clue at a time, and no easier ending.
-# shown_first=False keeps lessons 4 and 5 as they were made (their seeds and texts were picked by hand)
+# shown_first=False and chain=0 keep lessons 4 and 5 as they were made (their seeds and texts were picked by hand)
 STRICT = PathSettings(max_cats_per_step=1, max_choices=1, endgame=1.0, openers=1, given=True,
-                      shown_first=False, clue_types=SIMPLE_CLUES)
+                      shown_first=False, chain=0, clue_types=SIMPLE_CLUES)
 
 # Lessons 4 and 5 try seeds from here until one works, so every run makes the same lessons.
 # 1434 is the first seed from 500 on that gives lesson 5 (the search took 4 minutes, so it starts there now)
