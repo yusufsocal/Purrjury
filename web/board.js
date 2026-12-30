@@ -124,7 +124,6 @@ function render() {
       track("clue_greyed", { ...whereInfo(), on: s.used[i] });   // PostHog: on false = un-greyed
       render();
     });
-    if (guidePoint?.point === "check" && guidePoint.cat === i) usedToggle.classList.add("point");
 
     // right click or long-press on the ✓ does nothing: it shouldn't reach the card and show connections
     usedToggle.addEventListener("contextmenu", event => { event.preventDefault(); event.stopPropagation(); });
@@ -194,7 +193,7 @@ function updateNudge() {
   const nudge = !lesson() && s.moves === 0 && s.hints === 0
     && !s.solved && !s.revealed && !s.cardOpen && !s.sent
     && (p.given == null || s.seconds >= GIVEN_NUDGE_SECONDS);
-  // the lessons have their own guide, which points at Hint itself in lesson 4
+  // the lessons have their own guide
   if (!lesson()) hintButton.classList.toggle("point", nudge && s.seconds >= NUDGE_SECONDS);
 }
 
@@ -253,6 +252,7 @@ window.addEventListener("resize", () => {
 
 function cycleMark(i) {
   const s = state();
+  if (lesson()?.rounds) return pointAtAnswers();   // question lessons are answered with the buttons
   if (s.solved || s.revealed || i === puzzle().given) return;   // the given cat can't be changed
   if (s.cardOpen) return;   // the rating card is open: the puzzle is stopped
   const next = (MARKS.indexOf(s.marks[i]) + 1) % MARKS.length;

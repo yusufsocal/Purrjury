@@ -336,6 +336,13 @@ button:hover { border-color: var(--muted); }
 .lesson-feedback.wrong { color: var(--liar); }
 .lesson-feedback.solved { color: var(--honest); }
 .lesson-feedback button { margin-left: 6px; font-weight: 600; }
+/* the first lessons ask a question: two big buttons under the cats (renderQuestion) */
+#answers { display: flex; justify-content: center; gap: 12px; }
+#game.asking #answers { margin: 14px 0; }
+#answers button { flex: 0 1 220px; padding: 12px 18px; font-size: 1.05rem; font-weight: 600; }
+#answers.nudge button { animation: hop 0.5s ease-out; }
+@media (prefers-reduced-motion: reduce) { #answers.nudge button { animation: none; } }
+#game.asking :is(.controls, .used-toggle) { display: none; }
 
 /* feedback set (index.html?set=feedback): the note on the menu, the Stop and rate button and the rating card */
 #feedback-note {

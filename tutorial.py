@@ -1,31 +1,19 @@
 """Build the "How to play" lessons and save them for the web version (web/tutorial.js).
 
-Lessons 1 to 3 are tiny hand-made puzzles, lessons 4 and 5 come from the path generator with
-fixed seeds and simple clues only. Lesson 5 is a strict chain: exactly one clue works at every
-step, so its "Next step" help can walk you through it one clue at a time.
+Every lesson's puzzle is written out here by hand, so changes to the generator or the cat names never
+change the tutorial. (Some lessons once came from the generator, and broke that way.)
+Lessons 1 to 3 are questions with two buttons, the rest are small puzzles where you mark the cats.
+The last lesson is a strict chain: exactly one clue works at every step, so its "Next step" help can walk you
+through it one clue at a time.
 Run it again after changing a lesson: python tutorial.py
 """
 import json
-import random
 
-from export import has_trick_clue, puzzle_to_dict
+from export import puzzle_to_dict
 from purrjury.board.cat import Cat
 from purrjury.engine.checker import find_solutions
-from purrjury.engine.path_generator import PathSettings, generate_path_puzzle
 from purrjury.engine.solver import solve
-from purrjury.statements import CountLiars, Only, PairStatement
-
-# Lessons 4 and 5 only use the clues a beginner reads at a glance
-SIMPLE_CLUES = (CountLiars, PairStatement, Only)
-
-# One way through: one cat per clue, one working clue at a time, and no easier ending.
-# shown_first=False and chain=0 keep lessons 4 and 5 as they were made (their seeds and texts were picked by hand)
-STRICT = PathSettings(max_cats_per_step=1, max_choices=1, endgame=1.0, openers=1, given=True,
-                      shown_first=False, chain=0, clue_types=SIMPLE_CLUES)
-
-# Lessons 4 and 5 try seeds from here until one works, so every run makes the same lessons.
-# 1434 is the first seed from 500 on that gives lesson 5 (the search took 4 minutes, so it starts there now)
-FIRST_SEED = {4: 400, 5: 1434}
+from purrjury.statements import CountLiars, PairStatement
 
 
 def hand_grid(cats):
@@ -46,155 +34,170 @@ def say(grid, index, statement, text):
     grid[index // len(grid[0])][index % len(grid[0])].statement = statement
 
 
-def lesson_honest():
-    """1: Ash is given as honest, so Ash's clue is simply true."""
-    grid = hand_grid([[("Ash", "orange"), ("Bean", "black")]])
-    say(grid, 0, CountLiars(0, [1], "", "exactly", 1), "Bean is a liar.")
-    say(grid, 1, CountLiars(1, [0], "", "exactly", 1), "Ash is a liar.")
-    return grid, [False, True], {0: False}, {
-        "title": "Honest cats tell the truth",
-        # plain words, not "given": a friend who isn't strong in English didn't get that word
-        "intro": "Ash has a \U0001F512. That means Ash is honest, for sure. So Ash's clue is true. "
-                 "Tap Bean to mark it: once for honest, twice for liar.",
-        "why": {1: "Ash is honest, so Ash's clue is true: Bean is a liar."},
-        "done": "Right! And Bean's clue is false, just like a liar's clue should be.",
+def one_cat_round(speaker, other, speaker_lies, other_lies):
+    """A question about one cat: `speaker` (given) talks about `other`. Is `other` honest or a liar?
+    Both are (name, color)."""
+    grid = hand_grid([[speaker, other]])
+    a, b = speaker[0], other[0]
+    # an honest speaker says what `other` is, a liar says what it isn't
+    says_liar = other_lies != speaker_lies
+    say(grid, 0, CountLiars(0, [1], "", "exactly", int(says_liar)), f"{b} is {'a liar' if says_liar else 'honest'}.")
+    # `other` talks back, and its clue fits what it is
+    back = speaker_lies != other_lies
+    say(grid, 1, CountLiars(1, [0], "", "exactly", int(back)), f"{a} is {'a liar' if back else 'honest'}.")
+    why = f"{a} {'lies' if speaker_lies else 'tells the truth'}, so the clue is {'false' if speaker_lies else 'true'}: " \
+          f"{b} is {'a liar' if other_lies else 'honest'}."
+    return grid, [speaker_lies, other_lies], {0: speaker_lies}, {
+        "ask": 1,   # the cat the question is about, it pulses
+        "question": f"{a} is {'a liar' if speaker_lies else 'honest'}. So what is {b}?",
+        "options": ["Honest", "Liar"],
+        "answer": int(other_lies),   # the option that's right
+        "why": why,
     }
 
 
+def both_round(liar, second, third, say_liars, second_lies, answer):
+    """A question about what a false "both" clue tells you. `answer`: the place (0 or 1) of the right option.
+    Exactly one of the two cats makes the clue false, so "both" is wrong as well as not certain."""
+    grid = hand_grid([[liar, second, third]])
+    a, b, c = liar[0], second[0], third[0]
+    word = "liars" if say_liars else "honest"
+    say(grid, 0, PairStatement(0, 1, 2, "both_liars" if say_liars else "both_honest"), f"{b} and {c} are both {word}.")
+    world = [True, second_lies, not second_lies]
+    for cat in (1, 2):   # the liar says Ash is honest, the honest one says Ash is a liar
+        say(grid, cat, CountLiars(cat, [0], "", "exactly", int(not world[cat])),
+            f"{a} is {'honest' if world[cat] else 'a liar'}.")
+    options = ["Both are honest", "Both are liars"][not say_liars], f"At least one is {'honest' if say_liars else 'a liar'}"
+    enough = b if second_lies != say_liars else c   # the one cat that makes the clue false
+    return grid, world, {0: True}, {
+        "question": f"{a} is a liar. So what does {a}'s clue tell us?",
+        "options": list(options) if answer == 1 else list(reversed(options)),
+        "answer": answer,
+        "why": f"One {'honest cat' if say_liars else 'liar'} is enough to make the clue false. Here that's only {enough}.",
+    }
+
+
+# Lessons 1 to 3 are questions with two buttons, so tapping around without reading doesn't get you through
+# (random taps used to solve the first lessons). Two right answers in a row finish the lesson; a wrong one
+# says why and moves on to the next round, with other cats. The right button alternates, also from the last
+# round back to the first, so always pressing the same one never gives two in a row.
+
+def lesson_honest():
+    """1: the given cat is honest, so its clue is simply true."""
+    return [
+        one_cat_round(("Ash", "orange"), ("Bean", "black"), False, True),
+        one_cat_round(("Coco", "white"), ("Dusty", "yellow"), False, False),
+        one_cat_round(("Echo", "grey"), ("Fig", "brown"), False, True),
+        one_cat_round(("Goose", "black"), ("Honey", "orange"), False, False),
+    ], {"id": "honest", "title": "Honest cats tell the truth"}
+
+
 def lesson_liar():
-    """2: nothing given. Ash can't be honest, because then Ash would be a liar."""
+    """2: the given cat is a liar and talks about one cat, so that cat is whatever the clue doesn't say."""
+    return [
+        one_cat_round(("Indigo", "grey"), ("Jasper", "white"), True, True),
+        one_cat_round(("Kiwi", "brown"), ("Mochi", "orange"), True, False),
+        one_cat_round(("Ash", "orange"), ("Bean", "black"), True, True),
+        one_cat_round(("Coco", "white"), ("Dusty", "yellow"), True, False),
+    ], {"id": "liar", "title": "Liars always lie"}
+
+
+def lesson_not_opposite():
+    """3: false isn't the opposite (playtesters read a liar's "both are liars" as "both are honest")."""
+    return [
+        both_round(("Ash", "orange"), ("Bean", "black"), ("Coco", "white"), True, False, 1),
+        both_round(("Dusty", "yellow"), ("Echo", "grey"), ("Fig", "brown"), False, True, 0),
+        both_round(("Goose", "black"), ("Honey", "orange"), ("Indigo", "grey"), True, True, 1),
+        both_round(("Jasper", "white"), ("Kiwi", "brown"), ("Mochi", "orange"), False, False, 0),
+    ], {"id": "not-opposite", "title": "False isn't the opposite"}
+
+
+def lesson_chain():
+    """4: one solved cat tells you how to read its clue, which solves the next cat. The first lesson where you
+    mark the cats yourself, so it says how."""
+    grid = hand_grid([[("Ash", "yellow"), ("Bean", "brown"), ("Cleo", "orange")]])
+    say(grid, 0, CountLiars(0, [1], "", "exactly", 1), "Bean is a liar.")
+    say(grid, 1, CountLiars(1, [2], "", "exactly", 0), "Cleo is honest.")
+    say(grid, 2, CountLiars(2, [0], "", "exactly", 1), "Ash is a liar.")
+    return grid, [False, True, True], {0: False}, {
+        "id": "chain",
+        "title": "One cat leads to the next",
+        "intro": "Now you mark the cats. Tap once for honest, twice for liar. Start with Bean.",
+        "why": {
+            1: "Ash is honest, so Bean is a liar.",
+            2: "Bean is a liar, so Bean's clue is false: Cleo is a liar too.",
+        },
+        "after": {2: [1]},
+        "next": {2: "Right, Bean is a liar! What does Bean's clue tell you about Cleo?"},
+        "done": "That's chaining: every cat you solve tells you how to read its clue.",
+    }
+
+
+def lesson_try_both():
+    """5: nothing given. Ash can't be honest, because then Ash would be a liar."""
     grid = hand_grid([[("Ash", "white"), ("Bean", "grey")]])
     say(grid, 0, PairStatement(0, 0, 1, "both_liars"), "Bean and I are both liars.")
     say(grid, 1, CountLiars(1, [0], "", "exactly", 1), "Ash is a liar.")
     return grid, [True, False], {}, {
-        "title": "Liars never tell the truth",
-        "intro": "Nothing is given this time. Try both options for Ash: could Ash be honest?",
+        "id": "try-both",
+        "title": "Try both options",
+        "intro": "No cat is solved for you this time. Could Ash be honest?",
         "why": {
             0: "If Ash were honest, Ash's clue would be true, and then Ash would be a liar. So Ash is a liar.",
             1: "Ash is a liar, so Ash's clue is false: at least one of them is honest. That's Bean.",
         },
         # Bean's why line builds on Ash: tapping Bean first makes the guide say to start with Ash
         "after": {1: [0]},
-        # once Ash is right, the guide points at Bean (a nudge, not the answer). Everyone sees this line, so it
-        # says the rule out loud: false isn't the opposite (playtesters read "both are liars" as "both are honest")
-        "next": {1: "Right, Ash is a liar! So Ash's clue is false. But false isn't the opposite: "
-                    "\"Bean and I are both liars\" is false if at least one of them is honest. Ash isn't, so..."},
-        "done": "That's the whole trick: a liar's clue is false, nothing more. \"Both are liars\" being false "
-                "doesn't mean both are honest, just that they aren't both liars.",
+        # once Ash is right, the guide points at Bean (a nudge, not the answer)
+        "next": {1: "Right, Ash is a liar! So the clue is false: at least one of them is honest."},
+        "done": "Stuck on a cat? Try both options, one of them may not work.",
     }
-
-
-def lesson_chain():
-    """3: one solved cat tells you how to read its clue, which solves the next cat."""
-    grid = hand_grid([[("Ash", "yellow"), ("Bean", "brown"), ("Cleo", "orange")]])
-    say(grid, 0, CountLiars(0, [1], "", "exactly", 1), "Bean is a liar.")
-    say(grid, 1, CountLiars(1, [2], "", "exactly", 0), "Cleo is honest.")
-    say(grid, 2, CountLiars(2, [0], "", "exactly", 1), "Ash is a liar.")
-    return grid, [False, True, True], {0: False}, {
-        "title": "One cat leads to the next",
-        # not "flip it": that only works for clues about one cat, and it's the habit lesson 2 warns about
-        "intro": "Solve one cat, then use its clue to solve the next. "
-                 "A liar's clue is false: if a liar says \"Cleo is honest\", Cleo is a liar.",
-        "why": {
-            1: "Ash is honest, so Bean is a liar.",
-            2: "Bean is a liar, so Bean's clue is false: Cleo is a liar too.",
-        },
-        "after": {2: [1]},
-        "next": {2: "Right, Bean is a liar! So Bean's clue is false. What does it tell you about Cleo?"},
-        "done": "That's chaining: every cat you solve tells you how to read its clue.",
-    }
-
-
-def beginner_friendly(grid, steps, others_only):
-    """No trick clues and no either/or. With others_only, every step reveals a cat other than the speaker:
-    "I'm the only liar among ..." about yourself is the hardest kind of reasoning for a beginner."""
-    if has_trick_clue(grid):
-        return False
-    if any(cat.statement.kind() == "either_or" for row in grid for cat in row):
-        return False
-    if others_only and any(speakers[0] in found for _level, speakers, found, _options in steps):
-        return False
-    return True
-
-
-def generated(rows, cols, n_liars, lesson, others_only=False):
-    """The first strict, beginner-friendly puzzle from FIRST_SEED on: (grid, world, steps, given, seed)."""
-    seed = FIRST_SEED[lesson]
-    while True:
-        random.seed(seed)
-        result = generate_path_puzzle(rows, cols, n_liars, STRICT)
-        if result is not None and beginner_friendly(result[0], result[2], others_only):
-            return (*result, seed)
-        seed += 1
-
-
-def lesson_tools():
-    """4: a 2x2 where the guide walks you through the tools one step at a time (lesson["tour"]).
-    The texts are written for this exact puzzle (seed 400): Apricot, Biscuit, Clover, Doodle, Doodle given."""
-    grid, world, _steps, given, seed = generated(2, 2, 1, 4)
-    return grid, world, given, {
-        "title": "Your tools",
-        "intro": "A tiny puzzle to try the buttons on. I'll show you each one.",
-        # Each step points at a button or a cat and is done once you've done it ("done").
-        # The guide shows the first step that isn't done, so doing one early just skips it later.
-        # {press} becomes "Right click" on a computer and "Long-press" on a phone.
-        # (the ✎ notes and tags step is gone: playtesters stopped there, and it's not needed to play)
-        "tour": [
-            {"id": "connections", "point": "card", "cat": 3, "done": {"connections": 3},
-             "text": "{press} Doodle to see which cats talk about Doodle."},
-            {"id": "clover", "point": "card", "cat": 2, "done": {"mark": [2, "honest"]},
-             "text": "Clover talks about Doodle: \"Doodle is honest.\" That's true, so Clover is honest too. Mark Clover."},
-            {"id": "hint", "point": "hint", "done": {"mark": [1, "liar"]},
-             "text": "Who's next? Press Hint to see a clue that works right now.",
-             "again": "That's Doodle's clue. Press Hint again to see which cat it finds.",
-             "found": "Doodle's clue finds Biscuit: one of Biscuit, Clover and Doodle is a liar, "
-                      "and it's not Clover or Doodle. Mark Biscuit."},
-            {"id": "used", "point": "check", "cat": 3, "done": {"used": 3},
-             "text": "Doodle's clue is used up. Tap its ✓ to grey it out. "
-                     "Clover's and Biscuit's are used up too, grey them out if you like."},
-            {"id": "last", "text": "Figure out Apricot yourself now!"},
-        ],
-        "why": {
-            0: "Biscuit is a liar, so Doodle is the only honest cat in column 2. Apricot's clue is true: Apricot is honest.",
-            1: "Doodle is honest, so exactly one of Biscuit, Clover and Doodle is a liar. That's Biscuit.",
-            2: "If Clover were a liar, Clover's clue would be false, and Doodle would be a liar. But Doodle is honest.",
-        },
-        "after": {0: [1], 1: [2]},
-        "done": "Solved! Those tools are there in every puzzle, use them whenever they help.",
-    }, seed
 
 
 def lesson_your_turn():
-    """5: a real easy 3x3 with only one way through, so Next step can always point at the one clue that works."""
-    grid, world, steps, given, seed = generated(3, 3, 3, 5, others_only=True)
-    names = [cat.name for row in grid for cat in row]
-    walk = []
-    # Each step says why, not just what: who's speaking decides whether the clue is true.
-    # (A player pressed the old "Read Felix's clue. Then Honey must be honest." 62 times and learned nothing.)
-    # If the cat is marked wrong, the page adds ", not a liar" / ", not honest" before the full stop (nextStep in hints.js).
-    for _level, speakers, found, _options in steps:
-        (cat, is_liar), = found.items()
-        speaker = names[speakers[0]]
-        if world[speakers[0]]:
-            reason = f"{speaker} is a liar, so {speaker}'s clue is false"
-        else:
-            reason = f"{speaker} is honest, so {speaker}'s clue is true"
-        walk.append({
-            "speaker": speakers[0],
-            "cat": cat,
-            "text": f"{reason}: {names[cat]} is {'a liar' if is_liar else 'honest'}.",
-        })
-    return grid, world, given, {
+    """6: an easy 2x3 with only one way through, so Next step can always point at the one clue that works.
+    Halfway there's a dead end, and that's where right click is taught (lesson["tip"]): Dusty is solved, but
+    Dusty's own clue doesn't help yet. You need another cat that talks about Dusty, and Juniper does without
+    saying the name ("Honey's neighbors"), which is easy to miss when you just read."""
+    grid = hand_grid([[("Cricket", "brown"), ("Dusty", "yellow"), ("Espresso", "orange")],
+                      [("Felix", "brown"), ("Honey", "brown"), ("Juniper", "yellow")]])
+    # in the order you use them. Espresso's clue is never needed
+    say(grid, 3, CountLiars(3, [4], "", "exactly", 0), "Honey is honest, fur real.")
+    say(grid, 4, CountLiars(4, [1], "", "exactly", 1), "Dusty is a liar.")
+    say(grid, 5, CountLiars(5, [1, 3, 5], "", "exactly", 0), "All of Honey's neighbors are honest.")
+    say(grid, 1, PairStatement(1, 0, 5, "both_liars"), "Cricket and Juniper are both liars.")
+    say(grid, 0, CountLiars(0, [2, 5], "", "at_least", 2), "All of the cats in column 3 are liars.")
+    say(grid, 2, CountLiars(2, [0, 2, 5], "", "exactly", 1), "Exactly one of Cricket, Juniper and me is a liar.")
+    # Next step's help: whose clue to read, the cat it gives, and why (not just what: a player pressed the old
+    # "Read Felix's clue. Then Honey must be honest." 62 times and learned nothing).
+    # Every text ends with "<cat> is honest." or "is a liar.": if that cat is marked wrong, the page adds
+    # ", not a liar" / ", not honest" before the full stop (nextStep in hints.js).
+    steps = [
+        (3, 4, "Felix is honest, so Felix's clue is true: Honey is honest."),
+        (4, 1, "Honey is honest, so Honey's clue is true: Dusty is a liar."),
+        (5, 5, "Dusty is one of Honey's neighbors, and a liar. So Juniper's clue is false: Juniper is a liar."),
+        (1, 0, "Dusty's clue is false, so at least one of Cricket and Juniper is honest. Juniper isn't, so Cricket is honest."),
+        (0, 2, "Cricket is honest, so Cricket's clue is true: Espresso is a liar."),
+    ]
+    return grid, [False, True, True, False, False, True], {3: False}, {
+        "id": "first-puzzle",   # progress is saved under the id, so lessons can move around
         "title": "Your turn",
-        # Cricket's clue is about Nimbus's neighbors, and players may count the corners too
-        "intro": "A real puzzle. At every step exactly one clue helps. Stuck? Press Next step. "
-                 "Neighbors are only the cats above, below, left and right, no corners.",
-        "steps": walk,
+        "intro": "A real puzzle. At every step exactly one clue helps. Stuck? Press Next step.",
+        "steps": [{"speaker": speaker, "cat": cat, "text": text} for speaker, cat, text in steps],
+        # Shown once the `solved` cats are marked right and `finds` isn't marked yet: `text` until you've
+        # right clicked `cat`, then `found`. {press} becomes "Right click" on a computer, "Long-press" on a phone.
+        "tip": {
+            "solved": [4, 1], "cat": 1, "finds": 5,
+            "text": "Dusty's clue doesn't help yet. {press} Dusty to see who talks about Dusty.",
+            # players may count the corners too, so it says where neighbors are
+            "found": "Juniper talks about Honey's neighbors: the cats above, left and right of Honey. "
+                     "Dusty is one of them! So is Juniper's clue true?",
+        },
         # no feedback on single marks here, only this once every cat is marked and the lesson isn't solved
         "off": "Something doesn't add up. Press Next step to find it.",
         # short, so it fits on one line with the "Back to the menu" button (the bubble keeps room for it)
         "done": "You solved a whole puzzle!",
-    }, seed
+    }
 
 
 def answers(grid, given):
@@ -203,21 +206,29 @@ def answers(grid, given):
 
 
 def build():
-    """All lessons as plain data for the web page, each checked for exactly one answer."""
+    """All lessons as plain data for the web page, each puzzle checked for exactly one answer."""
     lessons = []
-    makers = [lesson_honest, lesson_liar, lesson_chain, lesson_tools, lesson_your_turn]
-    for number, maker in enumerate(makers, start=1):
-        made = maker()
-        grid, world, given, lesson = made[:4]
-        seed = made[4] if len(made) > 4 else None
-        if answers(grid, given) != [tuple(world)]:
-            raise ValueError(f"lesson {number} doesn't have exactly one answer")
-        if solve(grid, given) is None:
-            raise ValueError(f"lesson {number} can't be solved one clue at a time")
-        given_cat = next(iter(given)) if given else None
-        lesson["puzzle"] = puzzle_to_dict(grid, world, seed, "lesson", given_cat)
+    for maker in (lesson_honest, lesson_liar, lesson_not_opposite):
+        rounds, lesson = maker()
+        lesson["rounds"] = [{**question, "puzzle": lesson_puzzle(lesson["id"], grid, world, given)}
+                            for grid, world, given, question in rounds]
+        lesson["puzzle"] = lesson["rounds"][0]["puzzle"]   # the page lists every lesson by its puzzle
+        lessons.append(lesson)
+    for maker in (lesson_chain, lesson_try_both, lesson_your_turn):
+        grid, world, given, lesson = maker()
+        lesson["puzzle"] = lesson_puzzle(lesson["id"], grid, world, given)
         lessons.append(lesson)
     return lessons
+
+
+def lesson_puzzle(name, grid, world, given):
+    """One lesson puzzle as plain data, or an error if it isn't a fair puzzle."""
+    if answers(grid, given) != [tuple(world)]:
+        raise ValueError(f"lesson {name} doesn't have exactly one answer")
+    if solve(grid, given) is None:
+        raise ValueError(f"lesson {name} can't be solved one clue at a time")
+    given_cat = next(iter(given)) if given else None
+    return puzzle_to_dict(grid, world, None, "lesson", given_cat)
 
 
 def main():

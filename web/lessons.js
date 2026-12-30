@@ -1,10 +1,9 @@
-// The "How to play" lessons: the guide cat and its speech bubble, lesson 4's tour of the buttons,
-// and solving a lesson (lessons check themselves, no Submit).
+// The "How to play" lessons: the guide cat and its speech bubble, the first lessons' questions
+// with two buttons, the last lesson's right click tip, and solving a lesson (lessons check themselves, no Submit).
 
 
 let lastSaid = "";   // what the guide said last time, so it only hops when that changes
 let guidePoints = new Set();   // cats the guide points at ("start with Ash"), they pulse like a hint
-let guidePoint = null;         // the tour step whose button (✓ or Hint) the guide points at
 
 // The guide judges its own copy of the marks. A wrong mark reaches it GUIDE_WAIT_MS after your last tap:
 // a tap goes unknown, honest, liar, so tapping twice for liar passes honest, and the guide shouldn't
@@ -43,13 +42,14 @@ function marksForGuide(s) {
 }
 
 // the guide above a lesson's grid: a tuxedo cat (a coat no puzzle cat has) with a speech bubble
-// that holds the title, what to do, the tools to try, and feedback on your marks
+// that holds the title, what to do, and feedback on your marks
 function renderLesson() {
   const l = lesson();
   guidePoints = new Set();
-  guidePoint = null;
   hintButton.classList.remove("point");
   document.body.classList.toggle("in-lesson", l !== null);
+  game.classList.toggle("asking", Boolean(l?.rounds));   // the CSS hides Hint, the timer and the ✓ buttons
+  answers.replaceChildren();
   hintButton.textContent = l?.steps ? "Next step" : "Hint";
   lessonBox.hidden = l === null;
   if (!l) return endSpotlight();   // left the lessons: no dimmed screen left behind
@@ -67,15 +67,20 @@ function renderLesson() {
 
   const title = document.createElement("h2");
   title.textContent = l.title;
+  if (l.rounds) {
+    renderQuestion(l, s, bubble, title);
+    return greet(guide, bubble);
+  }
   const intro = document.createElement("p");
   intro.textContent = l.intro;
   const marks = marksForGuide(s);   // what the guide talks about: your marks, a moment after your last tap
-  // the ending (and the last lesson's "something doesn't add up") take the intro's place, so the bubble needs less room
+  // the ending, and what the last lesson says along the way, take the intro's place, so the bubble needs less room
   const allMarked = marks.every(mark => mark !== "unknown");
-  intro.hidden = s.solved || (l.steps !== undefined && allMarked);
+  const tip = tipText(l, s, marks);
+  intro.hidden = s.solved || (l.steps !== undefined && allMarked) || tip !== null;
   bubble.append(title, intro);
 
-  // why a mark is wrong (lessons 1 to 4 explain it), the tour step you're on, or the lesson's ending once it's solved
+  // why a mark is wrong (every lesson but the last explains it), the right click tip, or the lesson's ending once it's solved
   const feedback = document.createElement("p");
   feedback.className = "lesson-feedback";
   if (s.solved) {
@@ -95,6 +100,10 @@ function renderLesson() {
       // the last lesson is a real puzzle: no word on single marks (that would let you guess your way through),
       // only once every cat is marked and something is off. Next step then finds the first mark that's off.
       if (allMarked) feedback.textContent = l.off;
+      else if (tip) {
+        feedback.textContent = tip;
+        if (!s.tipDone) guidePoints = new Set([l.tip.cat]);   // the cat to right click, until you've done it
+      }
     } else if (wrong !== -1) {
       feedback.classList.add("wrong");
       feedback.textContent = l.why?.[wrong] ?? `${p.cats[wrong].name}'s mark is wrong. Look at the clues again.`;
@@ -107,18 +116,15 @@ function renderLesson() {
     } else if (ready !== undefined) {
       feedback.textContent = l.next[ready];
       guidePoints = new Set([ready]);
-    } else if (tourStep(l, s, marks)) {
-      const step = tourStep(l, s, marks);
-      feedback.textContent = tourText(stepText(step));
-      // the hint step points at Hint until it has shown the cat it finds
-      guidePoint = step.point === "hint" && hintFound.size ? null : step;
-      if (step.point === "card") guidePoints = new Set([step.cat]);
     }
   }
-  hintButton.classList.toggle("point", guidePoint?.point === "hint");
   bubble.append(feedback);
   keepTallest(bubble, intro, feedback, l);
+  greet(guide, bubble);
+}
 
+
+function greet(guide, bubble) {
   // the cat hops when it says something new (a new lesson, a why line, the ending), not on every tap
   // (the guide and bubble are new elements on every render, so only the new ones get the animation class)
   const said = `${current} ${bubble.textContent}`;
@@ -130,6 +136,78 @@ function renderLesson() {
     spotlitLessons.add(list[current]);
   }
   lastSaid = said;
+}
+
+
+// Question lessons (lesson.rounds): the guide asks, and you answer with two buttons under the cats.
+// Two right answers in a row finish the lesson. A wrong one says why and starts the count again. Every round has
+// other cats, and tutorial.py alternates the right button, so always pressing the same one doesn't work.
+const WINS_NEEDED = 2;
+const answers = document.createElement("div");   // made here, so an older cached page has it too
+answers.id = "answers";
+grid.after(answers);
+
+function renderQuestion(l, s, bubble, title) {
+  const round = l.rounds[s.round];
+  const text = document.createElement("p");
+  bubble.append(title, text);
+  const reply = (r, right) => `${right ? "Right!" : "Not quite."} ${r.why}`;
+  // as tall as the longest line of any round, so the cards never move (like keepTallest)
+  let tallest = 0;
+  text.className = "lesson-feedback";   // the replies are bold, so they're the widest
+  for (const line of l.rounds.flatMap(r => [r.question, reply(r, false)])) {
+    text.textContent = line;
+    tallest = Math.max(tallest, bubble.offsetHeight);
+  }
+  bubble.style.minHeight = tallest + "px";
+
+  if (s.picked === null) {
+    text.className = "";
+    text.textContent = round.question;
+    if (round.ask !== undefined) guidePoints = new Set([round.ask]);
+    round.options.forEach((option, k) => answers.append(answerButton(option, () => answer(k))));
+    return;
+  }
+  const right = s.picked === round.answer;
+  text.textContent = reply(round, right);
+  text.className = "lesson-feedback " + (right ? "solved" : "wrong");
+  answers.append(s.solved ? nextButton(false) : answerButton(right ? "One more" : "Try another one", nextRound));
+}
+
+function answerButton(text, onClick) {
+  const button = document.createElement("button");
+  button.textContent = text;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function answer(k) {
+  const l = lesson();
+  const s = state();
+  const right = k === l.rounds[s.round].answer;
+  s.picked = k;
+  s.wins = right ? s.wins + 1 : 0;
+  s.marks = puzzle().liars.map(liar => liar ? "liar" : "honest");   // show what every cat is
+  if (s.wins >= WINS_NEEDED) {
+    s.solved = true;
+    sendTutorial();   // like checkLesson
+  }
+  render();
+}
+
+function nextRound() {
+  const s = state();
+  s.round = (s.round + 1) % lesson().rounds.length;
+  s.picked = null;
+  s.marks = freshState(puzzle()).marks;
+  render();
+}
+
+// tapping a cat does nothing here, so the buttons hop to show where the answer goes
+function pointAtAnswers() {
+  answers.classList.remove("nudge");
+  void answers.offsetWidth;   // restarts the animation
+  answers.classList.add("nudge");
 }
 
 
@@ -172,35 +250,20 @@ spotlightBackdrop.addEventListener("click", endSpotlight);
 lessonBox.addEventListener("click", endSpotlight);
 
 
-// lesson 4's tour: the first step you haven't done yet. A step stays done once you've done it,
-// and steps you do early count too, so the guide just skips them when it gets there.
-function tourStep(l, s, marks) {
-  if (!l.tour) return null;
-  l.tour.forEach(step => { if (stepDone(step, s, marks)) s.tour[step.id] = true; });
-  return l.tour.find(step => !s.tour[step.id]) ?? null;
+// The last lesson's tip (lesson.tip): at the puzzle's dead end it teaches right click. Null when it's not that moment:
+// the cats before it aren't solved yet, or you already found the next one yourself.
+function tipText(l, s, marks) {
+  const tip = l.tip;
+  if (!tip || s.solved) return null;
+  const right = cat => marks[cat] === (puzzle().liars[cat] ? "liar" : "honest");
+  if (!tip.solved.every(right) || marks[tip.finds] !== "unknown") return null;
+  if (highlight === tip.cat) s.tipDone = true;
+  return s.tipDone ? tip.found : pressText(tip.text);
 }
 
 
-// marks: the guide's marks, so tapping past "honest" on the way to "liar" doesn't finish a "mark it honest" step
-function stepDone(step, s, marks) {
-  const done = step.done ?? {};   // the last step has none: it ends when the lesson is solved
-  if ("connections" in done) return highlight === done.connections;
-  if ("mark" in done) return marks[done.mark[0]] === done.mark[1];
-  if ("used" in done) return s.used[done.used];
-  return false;
-}
-
-
-// the hint step has three texts: before Hint, after one press, and after the second press shows the cat
-function stepText(step) {
-  if (step.point !== "hint") return step.text;
-  if (hintFound.size) return step.found;
-  return hintCards.size ? step.again : step.text;
-}
-
-
-// "{press}" in a tour text: right click on a computer, long-press on a phone
-function tourText(text) {
+// "{press}" in a text: right click on a computer, long-press on a phone
+function pressText(text) {
   return text.replace("{press}", matchMedia("(hover: none)").matches ? "Long-press" : "Right click");
 }
 
@@ -216,7 +279,6 @@ function keepTallest(bubble, intro, feedback, l) {
   const options = [
     ...Object.values(l.why ?? {}).map(text => [text]),
     ...Object.values(l.next ?? {}).map(text => [text]),
-    ...(l.tour ?? []).flatMap(step => [step.text, step.again, step.found]).filter(Boolean).map(text => [tourText(text)]),
     ...Object.entries(l.after ?? {}).map(([cat, first]) => {
       const names = first.map(c => cats[c].name).join(" and ");
       return [`Start with ${names} first: ${cats[cat].name}'s answer comes from ${names}'s clue.`];
@@ -224,8 +286,9 @@ function keepTallest(bubble, intro, feedback, l) {
     // the last lesson never says a single mark is wrong (it has l.off instead, see below)
     ...(l.steps ? [] : [[`${longestName}'s mark is wrong. Look at the clues again.`]]),
   ];
-  // these show in place of the intro: the ending with a real button ("Back to the menu" is the longer one), and l.off
-  const instead = [[l.done, " ", nextButton(true)], ...(l.off ? [[l.off]] : [])];
+  // these show in place of the intro: the ending with a real button ("Back to the menu" is the longer one), l.off and l.tip
+  const instead = [[l.done, " ", nextButton(true)], ...(l.off ? [[l.off]] : []),
+    ...(l.tip ? [[pressText(l.tip.text)], [l.tip.found]] : [])];
   let tallest = 0;
   for (const [hidden, group] of [[false, [[], ...options]], [true, instead]]) {
     intro.hidden = hidden;

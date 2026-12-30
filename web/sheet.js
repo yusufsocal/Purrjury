@@ -198,7 +198,7 @@ function sheetRow(i, result) {
   if (i >= FIRST_LESSON && i < FIRST_LESSON + LESSON_LIST.length) {
     const lessonStates = LESSON_LIST.map((_, k) => states[FIRST_LESSON + k]);
     const total = field => lessonStates.reduce((sum, ls) => sum + ls[field], 0);
-    // the tutorial has no first mark; marked says how many lessons were done ("3/5 lessons")
+    // the tutorial has no first mark; marked says how many lessons were done ("3/6 lessons")
     const done = lessonStates.filter(ls => ls.solved).length;
     return { ...base, puzzle: "tutorial", seed: "", seconds: total("seconds"), hints: total("hints"), checks: 0, mistakes: 0,
              firstMark: "", marked: `${done}/${LESSON_LIST.length} lessons` };
@@ -232,7 +232,7 @@ function track(event, props = {}) {
 }
 
 // where the player is right now, for PostHog: the puzzle (name, day, size, level),
-// or in the tutorial just the lesson's number (1 to 5)
+// or in the tutorial just the lesson's number (1 to 6)
 function whereInfo() {
   const i = list[current];
   // the lessons sit at FIRST_LESSON and on; the daily page adds its puzzles after them
@@ -320,7 +320,7 @@ function sendTutorial(how) {
   if (step(result) <= step(before)) return;
   try { localStorage.setItem(TUTORIAL_SENT_KEY, result); } catch {}
   const holder = {};
-  // PostHog also gets the lesson they were on (1 to 5); the sheet row already says how many were done
+  // PostHog also gets the lesson they were on (1 to 6); the sheet row already says how many were done
   post(sheetRow(FIRST_LESSON, result), holder, () => {
     // couldn't send: forget it, so the next time tries again
     if (holder.error) try { before ? localStorage.setItem(TUTORIAL_SENT_KEY, before) : localStorage.removeItem(TUTORIAL_SENT_KEY); } catch {}

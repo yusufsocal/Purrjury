@@ -1,4 +1,4 @@
-// The Hint button, and lesson 5's Next step.
+// The Hint button, and the last lesson's Next step.
 
 
 // --- Hints ---

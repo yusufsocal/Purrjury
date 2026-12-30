@@ -20,7 +20,8 @@ function freshState(p) {
     marks: p.cats.map((_, i) => i === p.given ? (p.liars[i] ? "liar" : "honest") : "unknown"),
     used: p.cats.map(() => false),
     checks: 0, wrongChecks: 0, hints: 0, seconds: 0, solved: false, revealed: false,
-    tour: {},    // lesson 4: the tour steps you've done, e.g. { note: true }
+    round: 0, wins: 0, picked: null,   // question lessons: which round, right answers in a row, the option you picked
+    tipDone: false,   // the last lesson: you've done the right click its tip asks for
     moves: 0,                         // how many marks you've made, to number them
     markedAt: p.cats.map(() => 0),    // the number of the move that set each cat's mark
     // feedback set: the rating card
@@ -69,11 +70,12 @@ const ids = [];   // ids[i]: the id a daily puzzle is saved under ("daily-2026-1
 // The daily's saved puzzles are also its history: the streak, past days and your times all come from them.
 const SAVE_KEY = FEEDBACK ? "purrjury-progress-feedback" : DAILY_MODE ? "purrjury-progress-daily" : null;
 const SAVED_FIELDS = ["marks", "used", "checks", "wrongChecks", "hints", "seconds", "solved",
-  "revealed", "tour", "moves", "markedAt", "cardOpen", "sent", "hard", "fun", "comment", "firstMarkAt", "playedOn"];
+  "revealed", "round", "wins", "picked", "tipDone", "moves", "markedAt", "cardOpen", "sent", "hard", "fun", "comment", "firstMarkAt", "playedOn"];
 
 function puzzleId(i) {
   if (ids[i]) return ids[i];
-  return i >= FIRST_LESSON ? `lesson-${i - FIRST_LESSON}` : `${sizeOf(ALL_PUZZLES[i])}-${ALL_PUZZLES[i].seed}`;
+  // a lesson by its name and not its number: lessons were added in between, and old progress would land on the wrong one
+  return i >= FIRST_LESSON ? `lesson-${LESSON_LIST[i - FIRST_LESSON].id}` : `${sizeOf(ALL_PUZZLES[i])}-${ALL_PUZZLES[i].seed}`;
 }
 
 // everything saved so far. On the daily page that's more than what's loaded (other months), so saving adds to it
@@ -133,7 +135,11 @@ const nextArrow = document.getElementById("next");
 const past = document.getElementById("past");
 
 
-function puzzle() { return ALL_PUZZLES[list[current]]; }
+// (a question lesson has a small puzzle per round)
+function puzzle() {
+  const rounds = lesson()?.rounds;
+  return rounds ? rounds[state().round].puzzle : ALL_PUZZLES[list[current]];
+}
 function state() { return states[list[current]]; }
 // the lesson being played, or null in a normal puzzle (daily puzzles come after the lessons)
 function lesson() {

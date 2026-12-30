@@ -1,12 +1,262 @@
 // Made by tutorial.py, don't edit by hand
 const LESSONS = [
  {
+  "id": "honest",
   "title": "Honest cats tell the truth",
-  "intro": "Ash has a \ud83d\udd12. That means Ash is honest, for sure. So Ash's clue is true. Tap Bean to mark it: once for honest, twice for liar.",
-  "why": {
-   "1": "Ash is honest, so Ash's clue is true: Bean is a liar."
-  },
-  "done": "Right! And Bean's clue is false, just like a liar's clue should be.",
+  "rounds": [
+   {
+    "ask": 1,
+    "question": "Ash is honest. So what is Bean?",
+    "options": [
+     "Honest",
+     "Liar"
+    ],
+    "answer": 1,
+    "why": "Ash tells the truth, so the clue is true: Bean is a liar.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 2,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Ash",
+       "color": "orange",
+       "row": 0,
+       "column": 0,
+       "text": "Bean is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      },
+      {
+       "name": "Bean",
+       "color": "black",
+       "row": 0,
+       "column": 1,
+       "text": "Ash is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      }
+     ],
+     "liars": [
+      false,
+      true
+     ]
+    }
+   },
+   {
+    "ask": 1,
+    "question": "Coco is honest. So what is Dusty?",
+    "options": [
+     "Honest",
+     "Liar"
+    ],
+    "answer": 0,
+    "why": "Coco tells the truth, so the clue is true: Dusty is honest.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 2,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Coco",
+       "color": "white",
+       "row": 0,
+       "column": 0,
+       "text": "Dusty is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      },
+      {
+       "name": "Dusty",
+       "color": "yellow",
+       "row": 0,
+       "column": 1,
+       "text": "Coco is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      }
+     ],
+     "liars": [
+      false,
+      false
+     ]
+    }
+   },
+   {
+    "ask": 1,
+    "question": "Echo is honest. So what is Fig?",
+    "options": [
+     "Honest",
+     "Liar"
+    ],
+    "answer": 1,
+    "why": "Echo tells the truth, so the clue is true: Fig is a liar.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 2,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Echo",
+       "color": "grey",
+       "row": 0,
+       "column": 0,
+       "text": "Fig is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      },
+      {
+       "name": "Fig",
+       "color": "brown",
+       "row": 0,
+       "column": 1,
+       "text": "Echo is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      }
+     ],
+     "liars": [
+      false,
+      true
+     ]
+    }
+   },
+   {
+    "ask": 1,
+    "question": "Goose is honest. So what is Honey?",
+    "options": [
+     "Honest",
+     "Liar"
+    ],
+    "answer": 0,
+    "why": "Goose tells the truth, so the clue is true: Honey is honest.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 2,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Goose",
+       "color": "black",
+       "row": 0,
+       "column": 0,
+       "text": "Honey is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      },
+      {
+       "name": "Honey",
+       "color": "orange",
+       "row": 0,
+       "column": 1,
+       "text": "Goose is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      }
+     ],
+     "liars": [
+      false,
+      false
+     ]
+    }
+   }
+  ],
   "puzzle": {
    "rows": 1,
    "cols": 2,
@@ -62,51 +312,693 @@ const LESSONS = [
   }
  },
  {
-  "title": "Liars never tell the truth",
-  "intro": "Nothing is given this time. Try both options for Ash: could Ash be honest?",
-  "why": {
-   "0": "If Ash were honest, Ash's clue would be true, and then Ash would be a liar. So Ash is a liar.",
-   "1": "Ash is a liar, so Ash's clue is false: at least one of them is honest. That's Bean."
-  },
-  "after": {
-   "1": [
-    0
-   ]
-  },
-  "next": {
-   "1": "Right, Ash is a liar! So Ash's clue is false. But false isn't the opposite: \"Bean and I are both liars\" is false if at least one of them is honest. Ash isn't, so..."
-  },
-  "done": "That's the whole trick: a liar's clue is false, nothing more. \"Both are liars\" being false doesn't mean both are honest, just that they aren't both liars.",
+  "id": "liar",
+  "title": "Liars always lie",
+  "rounds": [
+   {
+    "ask": 1,
+    "question": "Indigo is a liar. So what is Jasper?",
+    "options": [
+     "Honest",
+     "Liar"
+    ],
+    "answer": 1,
+    "why": "Indigo lies, so the clue is false: Jasper is a liar.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 2,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Indigo",
+       "color": "grey",
+       "row": 0,
+       "column": 0,
+       "text": "Jasper is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      },
+      {
+       "name": "Jasper",
+       "color": "white",
+       "row": 0,
+       "column": 1,
+       "text": "Indigo is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      }
+     ],
+     "liars": [
+      true,
+      true
+     ]
+    }
+   },
+   {
+    "ask": 1,
+    "question": "Kiwi is a liar. So what is Mochi?",
+    "options": [
+     "Honest",
+     "Liar"
+    ],
+    "answer": 0,
+    "why": "Kiwi lies, so the clue is false: Mochi is honest.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 2,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Kiwi",
+       "color": "brown",
+       "row": 0,
+       "column": 0,
+       "text": "Mochi is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      },
+      {
+       "name": "Mochi",
+       "color": "orange",
+       "row": 0,
+       "column": 1,
+       "text": "Kiwi is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      }
+     ],
+     "liars": [
+      true,
+      false
+     ]
+    }
+   },
+   {
+    "ask": 1,
+    "question": "Ash is a liar. So what is Bean?",
+    "options": [
+     "Honest",
+     "Liar"
+    ],
+    "answer": 1,
+    "why": "Ash lies, so the clue is false: Bean is a liar.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 2,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Ash",
+       "color": "orange",
+       "row": 0,
+       "column": 0,
+       "text": "Bean is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      },
+      {
+       "name": "Bean",
+       "color": "black",
+       "row": 0,
+       "column": 1,
+       "text": "Ash is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      }
+     ],
+     "liars": [
+      true,
+      true
+     ]
+    }
+   },
+   {
+    "ask": 1,
+    "question": "Coco is a liar. So what is Dusty?",
+    "options": [
+     "Honest",
+     "Liar"
+    ],
+    "answer": 0,
+    "why": "Coco lies, so the clue is false: Dusty is honest.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 2,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Coco",
+       "color": "white",
+       "row": 0,
+       "column": 0,
+       "text": "Dusty is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      },
+      {
+       "name": "Dusty",
+       "color": "yellow",
+       "row": 0,
+       "column": 1,
+       "text": "Coco is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      }
+     ],
+     "liars": [
+      true,
+      false
+     ]
+    }
+   }
+  ],
   "puzzle": {
    "rows": 1,
    "cols": 2,
    "seed": null,
    "level": "lesson",
-   "given": null,
+   "given": 0,
    "cats": [
     {
-     "name": "Ash",
-     "color": "white",
+     "name": "Indigo",
+     "color": "grey",
      "row": 0,
      "column": 0,
-     "text": "Bean and I are both liars.",
+     "text": "Jasper is honest.",
      "hidden": false,
      "secret": null,
      "mentions": [
       1
      ],
-     "mood": "angry",
+     "mood": "happy",
      "clue": {
       "cats": [
        0,
        1
       ],
-      "table": "Ag=="
+      "table": "CQ=="
+     }
+    },
+    {
+     "name": "Jasper",
+     "color": "white",
+     "row": 0,
+     "column": 1,
+     "text": "Indigo is honest.",
+     "hidden": false,
+     "secret": null,
+     "mentions": [
+      0
+     ],
+     "mood": "happy",
+     "clue": {
+      "cats": [
+       0,
+       1
+      ],
+      "table": "CQ=="
+     }
+    }
+   ],
+   "liars": [
+    true,
+    true
+   ]
+  }
+ },
+ {
+  "id": "not-opposite",
+  "title": "False isn't the opposite",
+  "rounds": [
+   {
+    "question": "Ash is a liar. So what does Ash's clue tell us?",
+    "options": [
+     "Both are honest",
+     "At least one is honest"
+    ],
+    "answer": 1,
+    "why": "One honest cat is enough to make the clue false. Here that's only Bean.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 3,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Ash",
+       "color": "orange",
+       "row": 0,
+       "column": 0,
+       "text": "Bean and Coco are both liars.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1,
+        2
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1,
+         2
+        ],
+        "table": "ag=="
+       }
+      },
+      {
+       "name": "Bean",
+       "color": "black",
+       "row": 0,
+       "column": 1,
+       "text": "Ash is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      },
+      {
+       "name": "Coco",
+       "color": "white",
+       "row": 0,
+       "column": 2,
+       "text": "Ash is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         2
+        ],
+        "table": "CQ=="
+       }
+      }
+     ],
+     "liars": [
+      true,
+      false,
+      true
+     ]
+    }
+   },
+   {
+    "question": "Dusty is a liar. So what does Dusty's clue tell us?",
+    "options": [
+     "At least one is a liar",
+     "Both are liars"
+    ],
+    "answer": 0,
+    "why": "One liar is enough to make the clue false. Here that's only Echo.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 3,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Dusty",
+       "color": "yellow",
+       "row": 0,
+       "column": 0,
+       "text": "Echo and Fig are both honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1,
+        2
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1,
+         2
+        ],
+        "table": "qQ=="
+       }
+      },
+      {
+       "name": "Echo",
+       "color": "grey",
+       "row": 0,
+       "column": 1,
+       "text": "Dusty is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      },
+      {
+       "name": "Fig",
+       "color": "brown",
+       "row": 0,
+       "column": 2,
+       "text": "Dusty is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         2
+        ],
+        "table": "Bg=="
+       }
+      }
+     ],
+     "liars": [
+      true,
+      true,
+      false
+     ]
+    }
+   },
+   {
+    "question": "Goose is a liar. So what does Goose's clue tell us?",
+    "options": [
+     "Both are honest",
+     "At least one is honest"
+    ],
+    "answer": 1,
+    "why": "One honest cat is enough to make the clue false. Here that's only Indigo.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 3,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Goose",
+       "color": "black",
+       "row": 0,
+       "column": 0,
+       "text": "Honey and Indigo are both liars.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1,
+        2
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1,
+         2
+        ],
+        "table": "ag=="
+       }
+      },
+      {
+       "name": "Honey",
+       "color": "orange",
+       "row": 0,
+       "column": 1,
+       "text": "Goose is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "CQ=="
+       }
+      },
+      {
+       "name": "Indigo",
+       "color": "grey",
+       "row": 0,
+       "column": 2,
+       "text": "Goose is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         2
+        ],
+        "table": "Bg=="
+       }
+      }
+     ],
+     "liars": [
+      true,
+      true,
+      false
+     ]
+    }
+   },
+   {
+    "question": "Jasper is a liar. So what does Jasper's clue tell us?",
+    "options": [
+     "At least one is a liar",
+     "Both are liars"
+    ],
+    "answer": 0,
+    "why": "One liar is enough to make the clue false. Here that's only Mochi.",
+    "puzzle": {
+     "rows": 1,
+     "cols": 3,
+     "seed": null,
+     "level": "lesson",
+     "given": 0,
+     "cats": [
+      {
+       "name": "Jasper",
+       "color": "white",
+       "row": 0,
+       "column": 0,
+       "text": "Kiwi and Mochi are both honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        1,
+        2
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         1,
+         2
+        ],
+        "table": "qQ=="
+       }
+      },
+      {
+       "name": "Kiwi",
+       "color": "brown",
+       "row": 0,
+       "column": 1,
+       "text": "Jasper is a liar.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "angry",
+       "clue": {
+        "cats": [
+         0,
+         1
+        ],
+        "table": "Bg=="
+       }
+      },
+      {
+       "name": "Mochi",
+       "color": "orange",
+       "row": 0,
+       "column": 2,
+       "text": "Jasper is honest.",
+       "hidden": false,
+       "secret": null,
+       "mentions": [
+        0
+       ],
+       "mood": "happy",
+       "clue": {
+        "cats": [
+         0,
+         2
+        ],
+        "table": "CQ=="
+       }
+      }
+     ],
+     "liars": [
+      true,
+      false,
+      true
+     ]
+    }
+   }
+  ],
+  "puzzle": {
+   "rows": 1,
+   "cols": 3,
+   "seed": null,
+   "level": "lesson",
+   "given": 0,
+   "cats": [
+    {
+     "name": "Ash",
+     "color": "orange",
+     "row": 0,
+     "column": 0,
+     "text": "Bean and Coco are both liars.",
+     "hidden": false,
+     "secret": null,
+     "mentions": [
+      1,
+      2
+     ],
+     "mood": "angry",
+     "clue": {
+      "cats": [
+       0,
+       1,
+       2
+      ],
+      "table": "ag=="
      }
     },
     {
      "name": "Bean",
-     "color": "grey",
+     "color": "black",
      "row": 0,
      "column": 1,
      "text": "Ash is a liar.",
@@ -123,17 +1015,39 @@ const LESSONS = [
       ],
       "table": "Bg=="
      }
+    },
+    {
+     "name": "Coco",
+     "color": "white",
+     "row": 0,
+     "column": 2,
+     "text": "Ash is honest.",
+     "hidden": false,
+     "secret": null,
+     "mentions": [
+      0
+     ],
+     "mood": "happy",
+     "clue": {
+      "cats": [
+       0,
+       2
+      ],
+      "table": "CQ=="
+     }
     }
    ],
    "liars": [
     true,
-    false
+    false,
+    true
    ]
   }
  },
  {
+  "id": "chain",
   "title": "One cat leads to the next",
-  "intro": "Solve one cat, then use its clue to solve the next. A liar's clue is false: if a liar says \"Cleo is honest\", Cleo is a liar.",
+  "intro": "Now you mark the cats. Tap once for honest, twice for liar. Start with Bean.",
   "why": {
    "1": "Ash is honest, so Bean is a liar.",
    "2": "Bean is a liar, so Bean's clue is false: Cleo is a liar too."
@@ -144,7 +1058,7 @@ const LESSONS = [
    ]
   },
   "next": {
-   "2": "Right, Bean is a liar! So Bean's clue is false. What does it tell you about Cleo?"
+   "2": "Right, Bean is a liar! What does Bean's clue tell you about Cleo?"
   },
   "done": "That's chaining: every cat you solve tells you how to read its clue.",
   "puzzle": {
@@ -223,174 +1137,80 @@ const LESSONS = [
   }
  },
  {
-  "title": "Your tools",
-  "intro": "A tiny puzzle to try the buttons on. I'll show you each one.",
-  "tour": [
-   {
-    "id": "connections",
-    "point": "card",
-    "cat": 3,
-    "done": {
-     "connections": 3
-    },
-    "text": "{press} Doodle to see which cats talk about Doodle."
-   },
-   {
-    "id": "clover",
-    "point": "card",
-    "cat": 2,
-    "done": {
-     "mark": [
-      2,
-      "honest"
-     ]
-    },
-    "text": "Clover talks about Doodle: \"Doodle is honest.\" That's true, so Clover is honest too. Mark Clover."
-   },
-   {
-    "id": "hint",
-    "point": "hint",
-    "done": {
-     "mark": [
-      1,
-      "liar"
-     ]
-    },
-    "text": "Who's next? Press Hint to see a clue that works right now.",
-    "again": "That's Doodle's clue. Press Hint again to see which cat it finds.",
-    "found": "Doodle's clue finds Biscuit: one of Biscuit, Clover and Doodle is a liar, and it's not Clover or Doodle. Mark Biscuit."
-   },
-   {
-    "id": "used",
-    "point": "check",
-    "cat": 3,
-    "done": {
-     "used": 3
-    },
-    "text": "Doodle's clue is used up. Tap its \u2713 to grey it out. Clover's and Biscuit's are used up too, grey them out if you like."
-   },
-   {
-    "id": "last",
-    "text": "Figure out Apricot yourself now!"
-   }
-  ],
+  "id": "try-both",
+  "title": "Try both options",
+  "intro": "No cat is solved for you this time. Could Ash be honest?",
   "why": {
-   "0": "Biscuit is a liar, so Doodle is the only honest cat in column 2. Apricot's clue is true: Apricot is honest.",
-   "1": "Doodle is honest, so exactly one of Biscuit, Clover and Doodle is a liar. That's Biscuit.",
-   "2": "If Clover were a liar, Clover's clue would be false, and Doodle would be a liar. But Doodle is honest."
+   "0": "If Ash were honest, Ash's clue would be true, and then Ash would be a liar. So Ash is a liar.",
+   "1": "Ash is a liar, so Ash's clue is false: at least one of them is honest. That's Bean."
   },
   "after": {
-   "0": [
-    1
-   ],
    "1": [
-    2
+    0
    ]
   },
-  "done": "Solved! Those tools are there in every puzzle, use them whenever they help.",
+  "next": {
+   "1": "Right, Ash is a liar! So the clue is false: at least one of them is honest."
+  },
+  "done": "Stuck on a cat? Try both options, one of them may not work.",
   "puzzle": {
-   "rows": 2,
+   "rows": 1,
    "cols": 2,
-   "seed": 400,
+   "seed": null,
    "level": "lesson",
-   "given": 3,
+   "given": null,
    "cats": [
     {
-     "name": "Apricot",
-     "color": "orange",
+     "name": "Ash",
+     "color": "white",
      "row": 0,
      "column": 0,
-     "text": "Doodle is the only honest cat among the cats in column 2.",
+     "text": "Bean and I are both liars.",
      "hidden": false,
      "secret": null,
      "mentions": [
-      1,
-      3
+      1
      ],
-     "mood": "neutral",
+     "mood": "angry",
      "clue": {
       "cats": [
        0,
-       1,
-       3
+       1
       ],
-      "table": "pg=="
+      "table": "Ag=="
      }
     },
     {
-     "name": "Biscuit",
-     "color": "white",
+     "name": "Bean",
+     "color": "grey",
      "row": 0,
      "column": 1,
-     "text": "Clover and I are both honest.",
+     "text": "Ash is a liar.",
      "hidden": false,
      "secret": null,
      "mentions": [
-      2
+      0
      ],
-     "mood": "happy",
+     "mood": "angry",
      "clue": {
       "cats": [
-       1,
-       2
+       0,
+       1
       ],
-      "table": "Cw=="
-     }
-    },
-    {
-     "name": "Clover",
-     "color": "orange",
-     "row": 1,
-     "column": 0,
-     "text": "Doodle is honest, fur real.",
-     "hidden": false,
-     "secret": null,
-     "mentions": [
-      3
-     ],
-     "mood": "happy",
-     "clue": {
-      "cats": [
-       2,
-       3
-      ],
-      "table": "CQ=="
-     }
-    },
-    {
-     "name": "Doodle",
-     "color": "white",
-     "row": 1,
-     "column": 1,
-     "text": "Exactly one of Biscuit, Clover and me is a liar.",
-     "hidden": false,
-     "secret": null,
-     "mentions": [
-      1,
-      2
-     ],
-     "mood": "neutral",
-     "clue": {
-      "cats": [
-       1,
-       2,
-       3
-      ],
-      "table": "5g=="
+      "table": "Bg=="
      }
     }
    ],
    "liars": [
-    false,
     true,
-    false,
     false
    ]
   }
  },
  {
+  "id": "first-puzzle",
   "title": "Your turn",
-  "intro": "A real puzzle. At every step exactly one clue helps. Stuck? Press Next step. Neighbors are only the cats above, below, left and right, no corners.",
+  "intro": "A real puzzle. At every step exactly one clue helps. Stuck? Press Next step.",
   "steps": [
    {
     "speaker": 3,
@@ -400,45 +1220,40 @@ const LESSONS = [
    {
     "speaker": 4,
     "cat": 1,
-    "text": "Honey is honest, so Honey's clue is true: Dusty is honest."
-   },
-   {
-    "speaker": 1,
-    "cat": 6,
-    "text": "Dusty is honest, so Dusty's clue is true: Mochi is a liar."
-   },
-   {
-    "speaker": 6,
-    "cat": 0,
-    "text": "Mochi is a liar, so Mochi's clue is false: Cricket is honest."
-   },
-   {
-    "speaker": 0,
-    "cat": 8,
-    "text": "Cricket is honest, so Cricket's clue is true: Otis is a liar."
-   },
-   {
-    "speaker": 8,
-    "cat": 7,
-    "text": "Otis is a liar, so Otis's clue is false: Nimbus is honest."
+    "text": "Honey is honest, so Honey's clue is true: Dusty is a liar."
    },
    {
     "speaker": 5,
-    "cat": 2,
-    "text": "Juniper is honest, so Juniper's clue is true: Espresso is a liar."
+    "cat": 5,
+    "text": "Dusty is one of Honey's neighbors, and a liar. So Juniper's clue is false: Juniper is a liar."
    },
    {
-    "speaker": 7,
-    "cat": 5,
-    "text": "Nimbus is honest, so Nimbus's clue is true: Juniper is honest."
+    "speaker": 1,
+    "cat": 0,
+    "text": "Dusty's clue is false, so at least one of Cricket and Juniper is honest. Juniper isn't, so Cricket is honest."
+   },
+   {
+    "speaker": 0,
+    "cat": 2,
+    "text": "Cricket is honest, so Cricket's clue is true: Espresso is a liar."
    }
   ],
+  "tip": {
+   "solved": [
+    4,
+    1
+   ],
+   "cat": 1,
+   "finds": 5,
+   "text": "Dusty's clue doesn't help yet. {press} Dusty to see who talks about Dusty.",
+   "found": "Juniper talks about Honey's neighbors: the cats above, left and right of Honey. Dusty is one of them! So is Juniper's clue true?"
+  },
   "off": "Something doesn't add up. Press Next step to find it.",
   "done": "You solved a whole puzzle!",
   "puzzle": {
-   "rows": 3,
+   "rows": 2,
    "cols": 3,
-   "seed": 1434,
+   "seed": null,
    "level": "lesson",
    "given": 3,
    "cats": [
@@ -447,23 +1262,21 @@ const LESSONS = [
      "color": "brown",
      "row": 0,
      "column": 0,
-     "text": "Exactly 2 of Nimbus's neighbors are liars.",
+     "text": "All of the cats in column 3 are liars.",
      "hidden": false,
      "secret": null,
      "mentions": [
-      4,
-      6,
-      8
+      2,
+      5
      ],
-     "mood": "neutral",
+     "mood": "angry",
      "clue": {
       "cats": [
        0,
-       4,
-       6,
-       8
+       2,
+       5
       ],
-      "table": "apY="
+      "table": "ag=="
      }
     },
     {
@@ -471,21 +1284,21 @@ const LESSONS = [
      "color": "yellow",
      "row": 0,
      "column": 1,
-     "text": "Felix is honest, but Mochi is a liar.",
+     "text": "Cricket and Juniper are both liars.",
      "hidden": false,
      "secret": null,
      "mentions": [
-      3,
-      6
+      0,
+      5
      ],
-     "mood": "neutral",
+     "mood": "angry",
      "clue": {
       "cats": [
+       0,
        1,
-       3,
-       6
+       5
       ],
-      "table": "mg=="
+      "table": "bA=="
      }
     },
     {
@@ -493,21 +1306,21 @@ const LESSONS = [
      "color": "orange",
      "row": 0,
      "column": 2,
-     "text": "I'm the only honest cat among Juniper, Otis and me.",
+     "text": "Exactly one of Cricket, Juniper and me is a liar.",
      "hidden": false,
      "secret": null,
      "mentions": [
-      5,
-      8
+      0,
+      5
      ],
      "mood": "neutral",
      "clue": {
       "cats": [
+       0,
        2,
-       5,
-       8
+       5
       ],
-      "table": "6g=="
+      "table": "2g=="
      }
     },
     {
@@ -535,19 +1348,19 @@ const LESSONS = [
      "color": "brown",
      "row": 1,
      "column": 1,
-     "text": "Dusty is pawsitively honest.",
+     "text": "Dusty is a liar.",
      "hidden": false,
      "secret": null,
      "mentions": [
       1
      ],
-     "mood": "happy",
+     "mood": "angry",
      "clue": {
       "cats": [
        1,
        4
       ],
-      "table": "CQ=="
+      "table": "Bg=="
      }
     },
     {
@@ -555,120 +1368,29 @@ const LESSONS = [
      "color": "yellow",
      "row": 1,
      "column": 2,
-     "text": "Exactly 3 of the cats on the edges are liars. Meow.",
+     "text": "All of Honey's neighbors are honest.",
      "hidden": false,
      "secret": null,
      "mentions": [
-      0,
       1,
-      2,
-      3,
-      6,
-      7,
-      8
-     ],
-     "mood": "neutral",
-     "clue": {
-      "cats": [
-       0,
-       1,
-       2,
-       3,
-       5,
-       6,
-       7,
-       8
-      ],
-      "table": "gGiX6WgW6f5oFun+FgH+/2gW6f4WAf7/FgH+/wEA//8="
-     }
-    },
-    {
-     "name": "Mochi",
-     "color": "yellow",
-     "row": 2,
-     "column": 0,
-     "text": "Felix is the only honest cat among the cats above me.",
-     "hidden": false,
-     "secret": null,
-     "mentions": [
-      0,
       3
      ],
-     "mood": "neutral",
+     "mood": "happy",
      "clue": {
       "cats": [
-       0,
-       3,
-       6
-      ],
-      "table": "0g=="
-     }
-    },
-    {
-     "name": "Nimbus",
-     "color": "orange",
-     "row": 2,
-     "column": 1,
-     "text": "There are exactly 3 liars in total.",
-     "hidden": false,
-     "secret": null,
-     "mentions": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      8
-     ],
-     "mood": "neutral",
-     "clue": {
-      "cats": [
-       0,
        1,
-       2,
        3,
-       4,
-       5,
-       6,
-       7,
-       8
+       5
       ],
-      "table": "gGhoFmgWFgFoFhYBFgEBAJfp6f7p/v7/6f7+//7///9oFhYBFgEBABYBAQABAAAA6f7+//7////+/////////w=="
-     }
-    },
-    {
-     "name": "Otis",
-     "color": "yellow",
-     "row": 2,
-     "column": 2,
-     "text": "Mochi and Nimbus are both honest, or both liars.",
-     "hidden": false,
-     "secret": null,
-     "mentions": [
-      6,
-      7
-     ],
-     "mood": "neutral",
-     "clue": {
-      "cats": [
-       6,
-       7,
-       8
-      ],
-      "table": "aQ=="
+      "table": "8Q=="
      }
     }
    ],
    "liars": [
     false,
-    false,
+    true,
     true,
     false,
-    false,
-    false,
-    true,
     false,
     true
    ]
