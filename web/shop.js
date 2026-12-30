@@ -5,9 +5,9 @@
 //
 // This only keeps honest people honest: the puzzle files are public, so it can't stop someone who digs them up.
 
-// Opening the shop: 1. the functions run on Supabase with Polar's real keys, 2. the "If you pay" part of
-// privacy/index.html isn't hidden anymore, 3. this is true. Until then, only localhost/?shop shows it.
-const SHOP_OPEN = false;
+// false closes the shop: nothing is locked and nobody can pay (localhost/?shop still shows it, for testing).
+// Then also hide the "If you pay" part of privacy/index.html again.
+const SHOP_OPEN = true;
 const SHOP_ON = ACCOUNTS_ON && (SHOP_OPEN || (DEV && /[?&](shop|paid)\b/.test(location.search)));
 
 const FREE_DAYS = 7;
