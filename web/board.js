@@ -287,6 +287,7 @@ function submit() {
   s.checks++;
   if (s.marks.every((mark, i) => (mark === "liar") === p.liars[i])) {
     s.solved = true;
+    window.syncAccount?.();   // signed in: save it online right away
     message.textContent = "";
     // the wave first, then the card to rate it (unless it's rated already)
     return celebrate(() => { s.cardOpen = !s.sent; });

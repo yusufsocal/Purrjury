@@ -406,13 +406,48 @@ function reportPuzzle() {
 document.getElementById("report").addEventListener("click", reportPuzzle);
 
 
-// this player's random id, made on the first rating and kept in localStorage
+// This player's random id. After a yes it's kept in localStorage, so it's the same on every visit.
+// Without it, it's a new one each visit: rows from one visit can be grouped, but not the player.
+let visitId = null;
 function playerId() {
+  visitId ??= Math.random().toString(36).slice(2, 10);
+  if (consent !== "yes") return visitId;
   let id = null;
   try { id = localStorage.getItem(PLAYER_KEY); } catch {}
   if (!id) {
-    id = Math.random().toString(36).slice(2, 10);
-    try { localStorage.setItem(PLAYER_KEY, id); } catch {}   // storage can be blocked, then each rating gets a new id
+    id = visitId;
+    try { localStorage.setItem(PLAYER_KEY, id); } catch {}
   }
   return id;
 }
+
+
+// --- "Can I record how you play?" ---
+
+const consentBar = document.getElementById("consent");   // missing on an older cached page: then it just isn't asked
+
+// at the bottom of home until it's answered, but not before the first solved puzzle: new players have enough to look at
+function renderConsent() {
+  if (!consentBar) return;
+  consentBar.hidden = consent !== null
+    || !Object.entries(savedProgress()).some(([id, record]) => id.startsWith("daily-") && record.solved);
+}
+
+function answerConsent(answer) {
+  consent = answer;
+  try {
+    localStorage.setItem(CONSENT_KEY, answer);
+    if (answer === "yes" && cameFrom) localStorage.setItem(FROM_KEY, cameFrom);
+    if (answer === "no") [PLAYER_KEY, FROM_KEY].forEach(key => localStorage.removeItem(key));   // from before it was asked
+  } catch {}
+  renderConsent();
+  try {
+    if (answer === "yes") {
+      posthog.opt_in_capturing({ captureEventName: false });
+      posthog.register({ page: PAGE, dev: DEV, player: playerId() });   // it starts over with a new id, so tell it again
+    } else posthog.opt_out_capturing();
+  } catch {}
+}
+
+document.getElementById("consent-yes")?.addEventListener("click", () => answerConsent("yes"));
+document.getElementById("consent-no")?.addEventListener("click", () => answerConsent("no"));

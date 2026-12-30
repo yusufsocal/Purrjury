@@ -31,10 +31,18 @@
     document.documentElement.dataset.theme = savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light");
   </script>
   <!-- PostHog (eu.posthog.com): visits, where players come from, and the game's events (track() in sheet.js).
-       The first line is PostHog's own loader, unchanged. No cookies: its id is kept in localStorage, like the player id.
+       The first line is PostHog's own loader, unchanged. Until a player says yes (#consent on home) it only counts:
+       nothing is kept in the browser and nothing is recorded.
        The key is meant to be public. Ad blockers can block it; then the calls just pile up in its stub, harmless. -->
   <script>
     const DEV = ["localhost", "127.0.0.1"].includes(location.hostname);   // testing on your own computer
+    // the player's answer to #consent ("yes", "no" or null). It can also be changed on the privacy page
+    function tellPostHog(ph) {
+      let answer = null;
+      try { answer = localStorage.getItem("purrjury-consent"); } catch {}
+      if (answer === "yes" && !ph.has_opted_in_capturing()) ph.opt_in_capturing({ captureEventName: false });
+      if (answer === "no" && ph.has_opted_in_capturing()) ph.opt_out_capturing();
+    }
     !function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
     posthog.init("phc_BJ7Cr5S93yNBeJrgWRjqjEJzMkPWvnEmshm6BsMKTM9Q", {
       // paw.purrjury.com is PostHog's managed proxy on our own domain, so ad blockers don't recognize it.
@@ -42,8 +50,13 @@
       api_host: "https://paw.purrjury.com",
       ui_host: "https://eu.posthog.com",
       defaults: "2026-05-30",              // PostHog's settings as of that date (page views on every address change too)
-      person_profiles: "identified_only",  // anonymous players cost nothing extra; Google sign-in will identify() them later
-      persistence: "localStorage",         // no cookies, so no cookie banner
+      person_profiles: "identified_only",  // anonymous players cost nothing extra. Accounts are never told to PostHog (see web/privacy/)
+      persistence: "localStorage",         // after a yes: its id goes in localStorage, no cookies
+      // no answer yet counts as no: those visits are counted without keeping anything in the browser.
+      // Needs "Enable cookieless tracking" on in PostHog's project settings, otherwise they're thrown away
+      cookieless_mode: "on_reject",
+      opt_out_capturing_by_default: true,
+      loaded: tellPostHog,
       // session replay: PostHog's project settings turn it on (typed text is masked, visits under 5 s skipped),
       // but never when testing on your own computer
       disable_session_recording: DEV,
@@ -70,6 +83,14 @@
       <button id="home-share" hidden>Share</button>
       <button id="past-button">Past days</button>
       <button id="home-how">How to play</button>
+      <!-- "Sign in" or "Account" (account.js). Hidden until the accounts are set up -->
+      <button id="account-button" hidden>Sign in</button>
+    </div>
+    <!-- asked once, on home after the first solved puzzle (renderConsent in sheet.js) -->
+    <div id="consent" hidden>
+      <span>Can I record how you play, to improve the game? <a href="privacy/">More</a></span>
+      <button id="consent-no">No</button>
+      <button id="consent-yes">Yes</button>
     </div>
   </section>
 
@@ -157,6 +178,16 @@
       <button id="welcome-how" class="link">How to play</button>
     </div>
   </div>
+
+  <!-- signing in with Google, or your account once you have (account.js fills it).
+       ph-no-capture: PostHog never records this card, it shows your email -->
+  <div id="account" class="ph-no-capture" hidden>
+    <div id="account-card">
+      <img class="popup-cat" src="sprites/guide_fancy.png" alt="">
+      <div id="account-body"></div>
+      <a class="privacy-link" href="privacy/">Privacy</a>
+    </div>
+  </div>
   </div>
 
   <!-- how to play, below the game so the grid gets the screen -->
@@ -237,7 +268,7 @@
     </section>
     </div>
   <hr class="divider">
-  <p class="rights">&copy; 2026 Purrjury. All rights reserved.</p>
+  <p class="rights">&copy; 2026 Purrjury. All rights reserved. <a href="privacy/">Privacy</a></p>
   <p class="version" id="version"></p>
   </footer>
 
@@ -255,7 +286,7 @@
     }
     document.write(`<script src="tutorial.js?v=${VERSION}"><\/script>`);
     // the game, split by topic. They share everything like one file, so the order matters: main.js starts the page
-    for (const file of ["state", "lessons", "board", "hints", "daily", "sheet", "main"]) {
+    for (const file of ["state", "lessons", "board", "hints", "daily", "sheet", "account", "main"]) {
       document.write(`<script src="${file}.js?v=${VERSION}"><\/script>`);
     }
   </script>

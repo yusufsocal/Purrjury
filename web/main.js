@@ -340,3 +340,4 @@ if (DAILY_MODE) {
   }
 } else if (!seenTutorial && LESSON_LIST.length) startTutorial();
 else showMenu();
+window.startAccount?.();   // the "Sign in" button, and syncing if you're signed in

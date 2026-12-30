@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy - Purrjury</title>
+  <meta name="description" content="What Purrjury saves, where, and how to get it deleted.">
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <!-- its own small page, no visitor stats here. Change it whenever the game starts saving something new -->
+  <script>
+    document.write(`<link rel="stylesheet" href="../style.css?v=${Date.now()}">`);
+    // the same theme as the game (see the head of ../index.html)
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem("purrjury-theme"); } catch {}
+    document.documentElement.dataset.theme = savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light");
+  </script>
+</head>
+<body>
+  <header><h1><a href="../"><img class="logo" src="../logo.png" alt="Purrjury"></a></h1></header>
+  <main id="info-sections">
+    <section>
+      <h2>Privacy</h2>
+      <p>You can play without an account. There are no ads, and I don't sell your data.</p>
+    </section>
+
+    <section>
+      <h2>On your device</h2>
+      <p>Your progress and your settings are kept in your browser, so the game can go on where you left off.
+        Clearing the site's data removes them.</p>
+    </section>
+
+    <section>
+      <h2>When you play</h2>
+      <p>To make the puzzles better, the game sends me:</p>
+      <ul>
+        <li>your results: time, hints, mistakes, ratings, and anything you write to me</li>
+        <li>what you tap, your kind of device and browser, roughly where you are
+          (from your IP address, which isn't kept), and which site you came from</li>
+      </ul>
+      <p>None of it has your name or email. It's kept in PostHog (in the EU) and Google Sheets.</p>
+    </section>
+
+    <section>
+      <h2>If you say yes to recording</h2>
+      <p>I can also watch recordings of how the page is used. Typed text is hidden, and they're deleted after 30 days.
+        A random player number is kept in your browser, so I can see that results from different days
+        are from the same player.</p>
+      <p>Recording is <strong id="recording">off</strong>. <button id="change">Turn it on</button></p>
+      <p id="player-line" hidden>Your player number: <strong id="player"></strong></p>
+    </section>
+
+    <section>
+      <h2>If you sign in</h2>
+      <p>Google gives the game your name, email address and profile picture. I only use them to sign you in.
+        They're saved with your daily puzzle progress at Supabase, in Sweden,
+        so you can go on playing on another device.</p>
+      <p>To delete it all, open Account and press "Delete account".</p>
+    </section>
+
+    <section>
+      <h2>Who else is involved</h2>
+      <p>GitHub hosts the site, and jsDelivr delivers a file for signing in, so they see your IP address like any website does.
+        Google, GitHub and jsDelivr may handle data outside the EU.</p>
+    </section>
+
+    <section>
+      <h2>Your data is yours</h2>
+      <p>Write to me to see, fix or delete what's saved about you, or to say no to it being used.
+        Include your player number if you have one, otherwise I can't tell which results are yours.
+        You can also complain to your country's data protection authority.</p>
+      <p>Email: <a href="mailto:purrjurygame@gmail.com">purrjurygame@gmail.com</a></p>
+    </section>
+  </main>
+  <hr class="divider">
+  <p class="rights"><a href="../">Back to the game</a></p>
+  <p class="version">Last changed December 30, 2026</p>
+  <script>
+    // Changing your mind. The game reads the answer when it opens (CONSENT_KEY in state.js, tellPostHog in ../index.html)
+    function show() {
+      let on = false, player = null;
+      try {
+        on = localStorage.getItem("purrjury-consent") === "yes";
+        player = localStorage.getItem("purrjury-player");   // the number the game sends along with your results
+      } catch {}
+      document.getElementById("recording").textContent = on ? "on" : "off";
+      document.getElementById("change").textContent = on ? "Turn it off" : "Turn it on";
+      document.getElementById("player-line").hidden = !on || !player;
+      document.getElementById("player").textContent = player || "";
+      return on;
+    }
+    document.getElementById("change").addEventListener("click", () => {
+      try {
+        const on = show();
+        localStorage.setItem("purrjury-consent", on ? "no" : "yes");
+        if (on) ["purrjury-player", "purrjury-from"].forEach(key => localStorage.removeItem(key));
+      } catch {}
+      show();
+    });
+    show();
+  </script>
+</body>
+</html>

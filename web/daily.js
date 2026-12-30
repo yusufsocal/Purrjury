@@ -173,6 +173,7 @@ function renderHome() {
   const shareHome = document.getElementById("home-share");
   shareHome.hidden = !indexes?.some(i => states[i].solved);
   shareHome.textContent = copied ? "Copied!" : "Share";
+  renderConsent();
   updateCountdown();
 }
 
@@ -232,6 +233,8 @@ function renderDailyCard() {
   const days = streak();
   line.textContent = `${s.hints} hint${s.hints === 1 ? "" : "s"}` + (days ? ` · ${days} day${days === 1 ? "" : "s"} in a row` : "");
   ratingBox.append(close, time, line);
+  const offer = window.signInOffer?.();   // once, after a few days in a row
+  if (offer) ratingBox.append(offer);
 
   // not sent yet: the dots and the note (once it's sent, there's nothing left to fill in)
   if (!s.sent) {

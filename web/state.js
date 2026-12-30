@@ -2,7 +2,7 @@
 // Which page this is (daily, practice or feedback), the puzzle list (PUZZLES from puzzles.js, LESSONS from tutorial.js,
 // daily puzzles added later), saving and loading progress, the page's elements, and small helpers like puzzle() and state().
 // The files are plain scripts that share everything, like one big file: index.html loads them in order
-// (state, lessons, board, hints, daily, sheet, main). Code that runs right away may only use earlier files.
+// (state, lessons, board, hints, daily, sheet, account, main). Code that runs right away may only use earlier files.
 
 // colors whose sprite has another name (same as SPRITE_COAT in purrjury/board/colors.py)
 const SPRITE_COAT = { orange: "ginger", yellow: "golden" };
@@ -40,14 +40,20 @@ const MODE = window.PAGE || "practice";
 const DAILY_MODE = MODE === "daily";
 const FEEDBACK = MODE === "feedback";
 const FEEDBACK_URL = "https://script.google.com/macros/s/AKfycbwG6leJIr5jJQl2he_iRZNn7rx9QDIgZJw_-lOy4A5Az_7xRO9C0F716GoIk4ce9djf/exec";
+// May the game remember who you are for its statistics, and record how you play? "yes", "no", or null: not asked yet.
+// Only after a yes are the two below kept in the browser (and PostHog's recordings on, see index.html's head).
+const CONSENT_KEY = "purrjury-consent";
+let consent = null;
+try { consent = localStorage.getItem(CONSENT_KEY); } catch {}
 const PLAYER_KEY = "purrjury-player";   // in localStorage: a random id, so one player's ratings can be grouped
 
 // ?from=poster: where the player found the game (the /play link on the posters adds it).
-// Kept in localStorage, so it stays with the player on a later visit without it. Goes into the "from" column.
+// After a yes it's kept in localStorage, so it stays with the player on a later visit without it. Goes into the "from" column.
 const FROM_KEY = "purrjury-from";
 let cameFrom = new URLSearchParams(location.search).get("from")?.slice(0, 30) || null;
 try {
-  if (cameFrom) localStorage.setItem(FROM_KEY, cameFrom);
+  if (consent !== "yes") {}   // only known during this visit
+  else if (cameFrom) localStorage.setItem(FROM_KEY, cameFrom);
   else cameFrom = localStorage.getItem(FROM_KEY);
 } catch {}
 

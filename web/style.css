@@ -92,12 +92,7 @@ button {
 }
 button:hover { border-color: var(--muted); }
 
-/* the buttons around a puzzle and on home are only words, so they don't compete with the clues.
-   The one that moves you on (Submit, and Share once it's solved) is the only filled one, in the logo's orange */
-:is(#game nav, #game .controls, .home-buttons) button {
-  border-color: transparent; background: none; color: var(--page-ink);
-}
-:is(#game nav, #game .controls, .home-buttons) button:hover { background: color-mix(in srgb, var(--page-ink) 12%, transparent); }
+/* the one that moves you on (Submit, and Share once it's solved) is in the logo's orange */
 #game .controls :is(#check, .main) { background: #e58a3a; color: #24170b; font-weight: 600; padding: 8px 22px; }
 #game .controls :is(#check, .main):hover { background: #f09a4c; }
 
@@ -277,9 +272,24 @@ button:hover { border-color: var(--muted); }
 .tile.done .tile-time { color: var(--honest); font-weight: 600; }
 .tile-status { grid-column: 1 / -1; font-size: 1rem; color: var(--muted); }
 #countdown { color: var(--page-muted); font-size: 1.05rem; margin: 22px 0; font-variant-numeric: tabular-nums; }
-.home-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.home-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .home-buttons button { padding: 12px 16px; font-size: 1.1rem; }
+/* on a phone all four (Share, Past days, How to play, Account) fit on one line */
+@media (max-width: 600px) {
+  .home-buttons { gap: 6px; }
+  .home-buttons button { padding: 10px 8px; font-size: 0.95rem; }
+}
 .past-tiles .tile { min-height: 80px; }
+/* "Can I record how you play?": a small, quiet bar at the bottom of the screen, both answers look the same */
+#consent {
+  position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20;
+  display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 20px);
+  padding: 8px 10px 8px 14px; border: 1px solid var(--card-edge); border-radius: 10px;
+  background: var(--card); color: var(--muted); font-size: 0.85rem; line-height: 1.35; text-align: left;
+}
+#consent[hidden] { display: none; }
+#consent a { color: inherit; }
+#consent button { padding: 6px 12px; font-size: 0.85rem; }
 
 /* past days: a month of days, Monday first. Green: both solved, yellow: played */
 .past-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
@@ -388,6 +398,7 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
 .paw.on { filter: none; opacity: 1; }
 #rating textarea {
   display: block; width: 100%; margin: 8px 0;
+  color: var(--ink);   /* typed text doesn't take the card's color by itself, so it came out white on cream */
   font: inherit; font-size: 1rem;   /* 16px or more, or phones zoom in when you tap it */
   padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; resize: none;
 }
@@ -417,15 +428,15 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
 .rating-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .rating-buttons .main { border-color: var(--ink); font-weight: 600; }
 
-/* The two popups, built the same: the first visit's "New here?" (over today's puzzle) and a returning player's
-   "Welcome back!" (over home). In the middle, dimmed well back behind, nothing under it tappable.
+/* The popups, built the same: the first visit's "New here?" (over today's puzzle), a returning player's
+   "Welcome back!" (over home) and the account card. In the middle, dimmed well back behind, nothing under it tappable.
    The narrator sits on the card's top edge; the orange button is the obvious choice, the rest smaller. */
-#ask, #welcome {
+#ask, #welcome, #account {
   position: fixed; inset: 0; z-index: 40; padding: 16px;
   display: flex; align-items: center; justify-content: center; background: #0a141ecc;
 }
-#ask[hidden], #welcome[hidden] { display: none; }
-#ask-card, #welcome-card {
+#ask[hidden], #welcome[hidden], #account[hidden] { display: none; }
+#ask-card, #welcome-card, #account-card {
   position: relative; width: min(320px, 100%); padding: 44px 20px 12px; text-align: center;
   background: var(--card); color: var(--ink); border: 2px solid var(--card-edge); border-radius: 14px;
 }
@@ -434,16 +445,26 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
   position: absolute; left: 50%; top: calc(-48px - 88px * 15 / 32); transform: translateX(-50%);
   width: calc(88px * 31 / 32); height: calc(88px * 47 / 32); image-rendering: pixelated;
 }
-:is(#ask-card, #welcome-card) h3 { margin: 0 0 14px; font-size: 1.45rem; font-weight: 800; }
-:is(#ask-card, #welcome-card) button { display: block; width: 100%; }
+:is(#ask-card, #welcome-card, #account-card) h3 { margin: 0 0 14px; font-size: 1.45rem; font-weight: 800; }
+:is(#ask-card, #welcome-card, #account-card) button { display: block; width: 100%; }
 #welcome-card button + button { margin-top: 8px; }
-:is(#ask-card, #welcome-card) .link {
+:is(#ask-card, #welcome-card, #account-card) .link {
   margin-top: 10px; padding: 4px; border: none; background: none;
   font-size: 0.9rem; color: var(--muted); text-decoration: underline;
 }
 /* the logo's orange, so it's the obvious choice */
-:is(#ask-card, #welcome-card) .main { background: #e0773a; border-color: #c4602a; color: #fff; font-weight: 700; }
-:is(#ask-card, #welcome-card) .main:hover { background: #d0692f; }
+:is(#ask-card, #welcome-card, #account-card) .main { background: #e0773a; border-color: #c4602a; color: #fff; font-weight: 700; }
+:is(#ask-card, #welcome-card, #account-card) .main:hover { background: #d0692f; }
+/* the account card: over everything, also over a solved puzzle's card */
+#account { z-index: 50; }
+#account-card p { margin: 0 0 14px; color: var(--muted); overflow-wrap: anywhere; }
+#account-card p:empty { display: none; }
+#account-card .sync-status { color: var(--honest); }
+#account-card .account-error { color: var(--liar); font-size: 0.9rem; }
+.google-slot { display: flex; justify-content: center; min-height: 44px; color: var(--muted); color-scheme: light; }
+#account-card .privacy-link { display: inline-block; margin-top: 10px; color: var(--muted); font-size: 0.8rem; }
+/* the solved card's one-time offer */
+.signin-offer { margin: 0 0 12px; padding: 4px; border: none; background: none; font-size: 0.9rem; text-decoration: underline; }
 /* a puzzle already solved today: green, with its time */
 #welcome-card .done { background: var(--honest-bg); border-color: var(--honest); color: var(--ink); }
 
