@@ -87,6 +87,8 @@
       <button id="home-how">How to play</button>
       <!-- "Sign in" or "Account" (account.js). Hidden until the accounts are set up -->
       <button id="account-button" hidden>Sign in</button>
+      <!-- pays for the older puzzles (shop.js). Hidden until the shop is open -->
+      <button id="support-button" hidden>Support me!</button>
     </div>
     <!-- asked once, on home after the first solved puzzle (renderConsent in sheet.js) -->
     <div id="consent" hidden>
@@ -288,7 +290,7 @@
     }
     document.write(`<script src="tutorial.js?v=${VERSION}"><\/script>`);
     // the game, split by topic. They share everything like one file, so the order matters: main.js starts the page
-    for (const file of ["state", "lessons", "board", "hints", "daily", "sheet", "account", "main"]) {
+    for (const file of ["state", "lessons", "board", "hints", "daily", "sheet", "account", "shop", "main"]) {
       document.write(`<script src="${file}.js?v=${VERSION}"><\/script>`);
     }
   </script>

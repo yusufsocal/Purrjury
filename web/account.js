@@ -66,7 +66,9 @@ async function connect() {
       fetch(url, { ...options, keepalive: document.hidden && (options.body?.length ?? 0) < 50000 }) },
   });
   db.auth.onAuthStateChange(event => {
-    if (event === "SIGNED_OUT") setAccount(null);   // also when you sign out in another tab
+    if (event !== "SIGNED_OUT") return;   // it also comes when you sign out in another tab
+    setAccount(null);
+    window.setUnlocked?.(false);
   });
 }
 
@@ -198,13 +200,17 @@ async function signedIn(user) {
   }
   remember(LAST_ACCOUNT_KEY, user.id);
   setAccount(user);
+  window.checkUnlocked?.();   // paid for the older puzzles? (shop.js)
   return syncAccount();
 }
 
 
 // --- The card: sign in, or your account ---
 
-function closeAccount() { if (accountBox) accountBox.hidden = true; }
+function closeAccount() {
+  if (accountBox) accountBox.hidden = true;
+  if (window.isLocked) shopWaiting = false;
+}
 
 // the card's lines: ["h3", "Title"], or ["button", "Text", "class", onClick]
 function fillCard(...lines) {
@@ -224,6 +230,7 @@ function showSyncStatus() {
 }
 
 function openAccount() {
+  if (window.isLocked) shopWaiting = false;   // not on the way to paying anymore (shop.js)
   if (account) showAccountCard(); else showSignIn();
 }
 
@@ -237,11 +244,11 @@ function showAccountCard() {
   );
 }
 
-async function showSignIn() {
+async function showSignIn(title = "Keep your streak", why = "Same progress on your phone and computer.") {
   fillCard(
-    ["h3", "Keep your streak"],
+    ["h3", title],
     ["p", IN_APP ? "Google doesn't allow signing in here. Open purrjury.com in your browser first."
-                 : "Same progress on your phone and computer."],
+                 : why],
     ["div", "", "google-slot"],
     ["p", "", "account-error"],
     ["button", "Not now", "link", closeAccount],
@@ -279,7 +286,7 @@ async function useGoogle(token, nonce) {
     if (error) throw error;
     track("signed_in");
     const done = signedIn(data.user);
-    if (!accountBox.hidden) showAccountCard();
+    if (!accountBox.hidden && !(await window.shopAfterSignIn?.())) showAccountCard();
     await done;
   } catch (error) {
     console.warn("Couldn't sign in:", error);
@@ -297,7 +304,8 @@ async function signOut() {
 function askDelete() {
   fillCard(
     ["h3", "Delete account?"],
-    ["p", "This deletes your account and the progress saved online. What's on this device stays."],
+    ["p", "This deletes your account and the progress saved online. What's on this device stays."
+      + (window.isLocked && unlocked ? " The older puzzles get locked again." : "")],
     ["p", "", "account-error"],
     ["button", "Keep it", "main", showAccountCard],
     ["button", "Delete account", "link", deleteAccount],
@@ -345,11 +353,13 @@ async function startAccount() {
   document.addEventListener("visibilitychange", () => syncAccount(!document.hidden));
 
   setAccount(null);
-  if (!remembered(SESSION_KEY)) return;   // never signed in: Supabase isn't even loaded
+  if (!remembered(SESSION_KEY)) return window.finishPayment?.();   // never signed in: Supabase isn't even loaded
   try {
     await connect();
     const { data } = await db.auth.getSession();
-    if (data.session) await signedIn(data.session.user);
+    const synced = data.session && signedIn(data.session.user);
+    window.finishPayment?.();   // just back from paying (shop.js)
+    await synced;
   } catch (error) {
     console.warn("Couldn't reach the account:", error);   // no internet: play on, the next visit tries again
   }

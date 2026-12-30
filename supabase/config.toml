@@ -1,0 +1,8 @@
+# Only the functions' settings. See the top of each function for the secrets it needs.
+project_id = "vukjqlozneglycnobkke"
+
+[functions.checkout]
+verify_jwt = false   # it checks the sign-in itself, and the browser's first (OPTIONS) call has none
+
+[functions.polar-webhook]
+verify_jwt = false   # Polar isn't signed in, its signature is checked instead

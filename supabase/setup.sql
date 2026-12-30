@@ -45,3 +45,22 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke execute on function public.delete_account() from public, anon;
 grant execute on function public.delete_account() to authenticated;
+
+
+-- Who has paid for the older puzzles: one row per payment, a refund removes its row.
+-- Players can only read their own. Only the polar-webhook function adds and removes them, with the secret key.
+create table if not exists public.orders (
+  order_id   text primary key,   -- Polar's id for the payment
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists orders_user on public.orders (user_id);
+
+alter table public.orders enable row level security;
+revoke all on public.orders from anon, authenticated;
+grant select on public.orders to authenticated;
+grant select, insert, update, delete on public.orders to service_role;
+
+drop policy if exists "read your own" on public.orders;
+create policy "read your own" on public.orders for select to authenticated
+  using ((select auth.uid()) = user_id);

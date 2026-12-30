@@ -124,6 +124,12 @@ function route() {
     const month = /^past\/\d{4}-\d{2}$/.test(address) ? address.slice(5) : todayKey().slice(0, 7);
     return loadMonth(month, () => showPast(month));
   }
+  // an older puzzle that isn't unlocked: its month, with the shop on top (shop.js)
+  if (puzzleAddress && dailyExists(puzzleAddress[1]) && window.isLocked?.(puzzleAddress[1], puzzleAddress[2])) {
+    pastPicked = puzzleAddress[1];
+    goTo(`past/${pastPicked.slice(0, 7)}`, true);
+    return openShop("address");
+  }
   if (puzzleAddress && dailyExists(puzzleAddress[1])) return playDay(puzzleAddress[1], puzzleAddress[2]);
   showHome();
 }
@@ -415,7 +421,10 @@ function renderPast() {
   tiles.className = "past-tiles";
   DAILY_SIZES.forEach(size => {
     const r = dailyRecord(pastPicked, size, saved) ?? { solved: false, seconds: 0, hints: 0, moves: 0 };
-    tiles.append(puzzleTile(size, r, () => goTo(`${pastPicked}/${size}`)));
+    const locked = window.isLocked?.(pastPicked, size);
+    const tile = puzzleTile(size, r, () => locked ? openShop("past days") : goTo(`${pastPicked}/${size}`));
+    if (locked) tile.querySelector(".tile-status").textContent = "🔒 Unlock";
+    tiles.append(tile);
   });
   box.append(title, tiles);
 }

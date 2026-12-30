@@ -2,7 +2,7 @@
 // Which page this is (daily, practice or feedback), the puzzle list (PUZZLES from puzzles.js, LESSONS from tutorial.js,
 // daily puzzles added later), saving and loading progress, the page's elements, and small helpers like puzzle() and state().
 // The files are plain scripts that share everything, like one big file: index.html loads them in order
-// (state, lessons, board, hints, daily, sheet, account, main). Code that runs right away may only use earlier files.
+// (state, lessons, board, hints, daily, sheet, account, shop, main). Code that runs right away may only use earlier files.
 
 // colors whose sprite has another name (same as SPRITE_COAT in purrjury/board/colors.py)
 const SPRITE_COAT = { orange: "ginger", yellow: "golden" };

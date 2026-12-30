@@ -63,4 +63,6 @@ MEEEEEEEEE
 
 Purrjury is made by myself, inspired by Clues by Sam.
 
+I designed the game and wrote the original puzzle engine. Later features were built with AI tools.
+
 All illustrations by [Diaspixels](https://vgen.co/Diaspixels).
