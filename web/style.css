@@ -501,14 +501,20 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
 @media (max-width: 600px) {
   body { padding: 6px; }
   body.playing header { display: none; }
-  /* a puzzle: the grid alone fills the whole screen (minus the page's 12px padding). The top bar (Home and the
-     date), the buttons (timer, Submit, Hint) and the message go under it: scroll down to reach them. Lessons keep
-     their layout, with the guide above the grid */
-  body.playing:not(.in-lesson) #game:not([hidden]) { display: flex; flex-direction: column; }
-  body.playing:not(.in-lesson) #grid { height: calc(100svh - 12px); flex: none; }
-  body.playing:not(.in-lesson) #game nav { order: 2; margin: 10px 0 6px; }
-  body.playing:not(.in-lesson) .controls { order: 3; }
-  body.playing:not(.in-lesson) #message { order: 4; }
+  /* a puzzle: the grid alone fills the whole screen (minus the page's 12px padding). Under it, one line with
+     everything: Home, the date, the timer, Submit and Hint, then the message. Scroll down to reach them.
+     When they don't fit (very narrow phones, practice's extra buttons) the timer and buttons wrap to a second line.
+     Lessons keep their layout, with the guide above the grid */
+  body.playing:not(.in-lesson) #game:not([hidden]) {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 6px;
+  }
+  body.playing:not(.in-lesson) #grid { height: calc(100svh - 12px); flex: 0 0 100%; }
+  body.playing:not(.in-lesson) #game nav { order: 2; margin: 0; }
+  body.playing:not(.in-lesson) #game .controls { order: 3; margin: 0; gap: 6px; }
+  body.playing:not(.in-lesson) #message { order: 4; flex: 0 0 100%; }
+  /* all the buttons on that line are the same size */
+  body.playing:not(.in-lesson) #game :is(nav, .controls) button { padding: 6px 10px; font-size: 0.85rem; }
+  body.playing:not(.in-lesson) #timer { font-size: 0.85rem; min-width: 0; }
   #message { margin: 2px 0 0; min-height: 1.3em; font-size: 0.9rem; }
   #game nav { margin: 0 0 6px; gap: 6px; justify-content: space-between; }
   #game nav button { padding: 4px 10px; font-size: 0.85rem; }
