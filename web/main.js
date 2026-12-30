@@ -208,7 +208,8 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pageshow", event => { if (event.persisted) checkNewDay(); });
 
 
-// the timer only runs while a puzzle is open and not finished (and not while the first visit's popup asks)
+// the timer only runs while a puzzle is open and not finished (and not while the first visit's popup asks,
+// or while the player is in another tab or app)
 // (feedback set: it also stops while the rating card is open, and for good once the rating is sent)
 setInterval(() => {
   saveProgress();   // also keeps a typed comment, which doesn't render
@@ -216,7 +217,7 @@ setInterval(() => {
     checkNewDay();   // midnight while you look at home
     updateCountdown();
   }
-  if (game.hidden || asking) return;
+  if (game.hidden || asking || document.hidden) return;
   const s = state();
   if (!s.solved && !s.revealed && !s.cardOpen && !s.sent) {
     s.seconds++;
