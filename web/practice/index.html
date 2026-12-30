@@ -125,13 +125,14 @@
 
   <div class="controls">
     <span id="timer">0:00</span>
-    <button id="check">Check</button>
-    <button id="reset">Reset</button>
     <button id="hint">Hint</button>
+    <button id="reset">Reset</button>
     <button id="reveal">Reveal</button>
+    <button id="check">Check</button>
     <button id="stop" hidden>Stop and rate</button>
   </div>
-  <p id="message"></p>
+  <!-- on phones the message floats just above the bottom line, held by this empty line -->
+  <div class="message-line"><p id="message"></p></div>
   </section>
 
   <!-- feedback set: the rating card (renderRating in sheet.js) and the menu's feedback card (renderGeneral).
@@ -171,7 +172,7 @@
       <p>Tap a cat to mark it: honest, then once more for liar, then once more for unknown.
         The cat with the lock is already solved for you. Start with its clue.
         Once every cat is marked, press Submit to check your answer.</p>
-      <p>Tap &#10003; to grey out a clue you're done with.
+      <p>Once a cat is marked, tap its &#10003; to grey out a clue you're done with.
         Long-press a cat (right click on a computer) to see which cats talk about it.</p>
     </section>
 
@@ -196,6 +197,8 @@
       <h2>What the words mean</h2>
       <ul>
         <li>Neighbors: the cats directly above, below, left and right. Not diagonal. A cat is not its own neighbor.</li>
+        <li>"Next to": a neighbor. "Next to both Bean and Cleo": a neighbor of Bean and also of Cleo.</li>
+        <li>"The cats that talk about me": right click (or long-press) that cat, and they light up.</li>
         <li>"Me" and "I" count: "2 of Bean, Cleo and me" includes the speaker.</li>
         <li>Corners: the four corner cats. Edges: every cat on the outside of the grid.</li>
         <li>Connected: the cats touch each other through neighbors, in one group.</li>

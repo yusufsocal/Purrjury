@@ -92,6 +92,15 @@ button {
 }
 button:hover { border-color: var(--muted); }
 
+/* the buttons around a puzzle and on home are only words, so they don't compete with the clues.
+   The one that moves you on (Submit, and Share once it's solved) is the only filled one, in the logo's orange */
+:is(#game nav, #game .controls, .home-buttons) button {
+  border-color: transparent; background: none; color: var(--page-ink);
+}
+:is(#game nav, #game .controls, .home-buttons) button:hover { background: color-mix(in srgb, var(--page-ink) 12%, transparent); }
+#game .controls :is(#check, .main) { background: #e58a3a; color: #24170b; font-weight: 600; padding: 8px 22px; }
+#game .controls :is(#check, .main):hover { background: #f09a4c; }
+
 #grid {
   display: grid;
   gap: 10px;
@@ -162,10 +171,16 @@ button:hover { border-color: var(--muted); }
 .used-toggle {
   position: absolute;
   bottom: 6px; right: 6px;
-  padding: 0 6px;
-  font-size: 0.85rem;
+  padding: 2px 7px;
+  border: none; background: none; color: var(--muted);
+  font-size: 1rem;
   line-height: 1.4;
 }
+/* the check only shows once you've marked the cat, or while the mouse is over its card.
+   (Hidden with opacity, so the Tab key can still reach it) */
+.card:not(.honest, .liar, .used) .used-toggle:not(:focus-visible) { opacity: 0; pointer-events: none; }
+@media (hover: hover) { .card:hover .used-toggle.used-toggle.used-toggle:not(:focus-visible) { opacity: 1; pointer-events: auto; } }
+.card .used-toggle:hover, .card.used .used-toggle { color: var(--ink); }
 
 
 
@@ -252,7 +267,7 @@ button:hover { border-color: var(--muted); }
 /* everything stacked and full width: there's little on it, so it gets big */
 #home, #past { text-align: center; margin: 24px auto; width: 100%; max-width: 520px; }
 #home-date { font-size: 1.15rem; font-weight: 600; margin: 0 0 20px; }
-#tiles, .past-tiles, .home-buttons { display: flex; flex-direction: column; gap: 14px; }
+#tiles, .past-tiles { display: flex; flex-direction: column; gap: 14px; }
 .tile {
   display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 6px 12px; text-align: left;
   min-height: 110px; padding: 20px 24px; border-radius: 16px; background: var(--card);
@@ -262,7 +277,8 @@ button:hover { border-color: var(--muted); }
 .tile.done .tile-time { color: var(--honest); font-weight: 600; }
 .tile-status { grid-column: 1 / -1; font-size: 1rem; color: var(--muted); }
 #countdown { color: var(--page-muted); font-size: 1.05rem; margin: 22px 0; font-variant-numeric: tabular-nums; }
-.home-buttons button { padding: 16px; font-size: 1.1rem; border-radius: 12px; }
+.home-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.home-buttons button { padding: 12px 16px; font-size: 1.1rem; }
 .past-tiles .tile { min-height: 80px; }
 
 /* past days: a month of days, Monday first. Green: both solved, yellow: played */
@@ -508,20 +524,38 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
 @media (max-width: 600px) {
   body { padding: 6px; }
   body.playing header { display: none; }
-  /* a puzzle: the grid alone fills the whole screen (minus the page's 12px padding). Under it, one line with
-     everything: Home, the date, the timer, Submit and Hint, then the message. Scroll down to reach them.
-     When they don't fit (very narrow phones, practice's extra buttons) the timer and buttons wrap to a second line.
+  /* a puzzle: the grid and one line under it (Home, the date, the timer, Hint, Submit) fill the screen together,
+     so everything is there as soon as it opens. Practice has more buttons, so it gets two lines.
      Lessons keep their layout, with the guide above the grid */
+  body.playing:not(.in-lesson) { padding: 4px; }
   body.playing:not(.in-lesson) #game:not([hidden]) {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 6px;
+    display: grid; height: calc(100svh - 8px);
+    grid-template: "grid grid" minmax(0, 1fr) "label label" 0 "nav controls" auto / auto auto;
+    justify-content: space-between; align-items: center;
   }
-  body.playing:not(.in-lesson) #grid { height: calc(100svh - 12px); flex: 0 0 100%; }
-  body.playing:not(.in-lesson) #game nav { order: 2; margin: 0; }
-  body.playing:not(.in-lesson) #game .controls { order: 3; margin: 0; gap: 6px; }
-  body.playing:not(.in-lesson) #message { order: 4; flex: 0 0 100%; }
-  /* all the buttons on that line are the same size */
-  body.playing:not(.in-lesson) #game :is(nav, .controls) button { padding: 6px 10px; font-size: 0.85rem; }
-  body.playing:not(.in-lesson) #timer { font-size: 0.85rem; min-width: 0; }
+  body.playing:not(.in-lesson) #game:has(#reset:not([hidden])) {
+    grid-template: "grid" minmax(0, 1fr) "label" 0 "nav" auto "controls" auto / 100%;
+  }
+  body.playing:not(.in-lesson) #grid { grid-area: grid; height: 100%; min-height: 0; }
+  body.playing:not(.in-lesson) #game nav { grid-area: nav; margin: 4px 0 0; gap: 4px; }
+  body.playing:not(.in-lesson) #game .controls { grid-area: controls; margin: 4px 0 0; gap: 4px; flex-wrap: nowrap; }
+  body.playing:not(.in-lesson) #game :is(nav, .controls) button { padding: 7px 8px; font-size: 0.85rem; white-space: nowrap; }
+  body.playing:not(.in-lesson) #game .controls :is(#check, .main) { padding: 7px 14px; }
+  body.playing:not(.in-lesson) #timer { font-size: 0.85rem; min-width: 0; margin-right: 4px; }
+  @media (min-width: 350px) { #info { white-space: nowrap; } }
+  /* the message and the hint label float over the grid, just above that line: they sit in a row with no height
+     and stick out upward. The next tap closes the message (see board.js) */
+  body.playing:not(.in-lesson) :is(#legend, .message-line) {
+    grid-area: label; position: static; transform: none; z-index: 20;
+    width: 100%; max-width: none; height: 0; margin: 0; padding: 0;
+    display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-end;
+  }
+  body.playing:not(.in-lesson) .message-line { z-index: 21; }
+  body.playing:not(.in-lesson) #message:not(:empty) {
+    margin: 0 8px 6px; padding: 6px 12px; border: 2px solid var(--card-edge); border-radius: 8px;
+    background: var(--card); color: var(--ink); box-shadow: 0 1px 4px #0004;
+  }
+  body.playing:not(.in-lesson) #legend .tag { margin: 0 8px 6px; }
   #message { margin: 2px 0 0; min-height: 1.3em; font-size: 0.9rem; }
   #game nav { margin: 0 0 6px; gap: 6px; justify-content: space-between; }
   #game nav button { padding: 4px 10px; font-size: 0.85rem; }
@@ -562,6 +596,8 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
   .name-line { flex-direction: column; align-items: center; }
   .name { font-size: 0.75rem; line-height: 1.1; }
   .color { font-size: 0.6rem; line-height: 1.1; }
+  /* short phones: the color goes next to the name when it fits, so the clue gets that line */
+  @media (max-height: 600px) { .name-line { flex-direction: row; column-gap: 4px; } }
   /* the clue: centered both ways in the space under the name (fitText shrinks a long one) */
   .text {
     flex: 1; min-height: 0; width: 100%; margin: 2px 0 0; line-height: 1.2;
@@ -569,7 +605,7 @@ body.feedback #how-to-play { border: 2px solid var(--hint); }
   }
   /* auto margins center the words, and if they're still too long they spill downward only, not off the top */
   .text > span { margin: auto 0; }
-  .used-toggle { top: 3px; right: 3px; bottom: auto; font-size: 0.6rem; padding: 0 4px; border-radius: 6px; }
+  .used-toggle { top: 0; right: 0; bottom: auto; font-size: 0.85rem; padding: 3px 7px 8px; }
   /* no room for the word, the card color already says honest or liar: just the lock, top left */
   .mark-word { display: none; }
   .badge { bottom: auto; top: 3px; left: 4px; right: auto; z-index: 2; }

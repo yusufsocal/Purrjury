@@ -64,6 +64,7 @@ function start(indexes, at) {
   general.open = false;   // the menu's feedback card closes when you start playing
   document.body.classList.add("playing");   // phones hide the title while playing, so the grid gets the screen
   message.textContent = "";
+  window.scrollTo(0, 0);   // coming from further down home: the puzzle starts at the top
   render();
 }
 
@@ -168,11 +169,53 @@ document.getElementById("welcome-how")?.addEventListener("click", () => { closeW
 welcomeBox?.addEventListener("click", event => { if (event.target === welcomeBox) closeWelcome(); });
 
 
+// --- A new day on a tab that stayed open ---
+
+// Phones keep a tab open for days. When you come back to it (or midnight passes while home is up) and the date
+// has changed: home with today's puzzles, and the "Welcome back!" popup on top. Yesterday's marks are saved.
+// Left alone: the tutorial, and a puzzle you were only away from for a moment around midnight.
+const SHORT_BREAK_MS = 30 * 60 * 1000;
+let openDay = todayKey();      // the day this tab is showing
+let hiddenAt = Date.now();     // when you last left the tab
+let newDayTry = 0;             // when it last tried to load the new day (no internet: not again for 10 seconds)
+
+function checkNewDay() {
+  const today = todayKey();
+  if (!DAILY_MODE || today === openDay || Date.now() - newDayTry < 10000) return;
+  if (!game.hidden && lesson()) return;
+  if (!game.hidden && !asking && !state().solved && Date.now() - hiddenAt < SHORT_BREAK_MS) return;
+  newDayTry = Date.now();
+  loadMonth(today.slice(0, 7), () => {   // on the 1st, the new month's file isn't loaded yet
+    if (dailyExists(today) && !dayPuzzles(today)) return;   // it couldn't load: the next check tries again
+    openDay = today;
+    newDayTry = 0;
+    if (asking) {   // the first visit's popup was still open: the same, over today's puzzle
+      closeAsk();
+      if (openToday(true)) askTutorial();
+      return;
+    }
+    // going home can take a moment (it steps back in the history), the popup comes after it
+    if (history.state?.depth > 0) window.addEventListener("popstate", showWelcome, { once: true });
+    goHome();
+    if (!(history.state?.depth > 0)) showWelcome();
+  });
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else checkNewDay();
+});
+window.addEventListener("pageshow", event => { if (event.persisted) checkNewDay(); });
+
+
 // the timer only runs while a puzzle is open and not finished (and not while the first visit's popup asks)
 // (feedback set: it also stops while the rating card is open, and for good once the rating is sent)
 setInterval(() => {
   saveProgress();   // also keeps a typed comment, which doesn't render
-  if (DAILY_MODE && !home.hidden) updateCountdown();
+  if (DAILY_MODE && !home.hidden) {
+    checkNewDay();   // midnight while you look at home
+    updateCountdown();
+  }
   if (game.hidden || asking) return;
   const s = state();
   if (!s.solved && !s.revealed && !s.cardOpen && !s.sent) {
@@ -235,7 +278,8 @@ if (DAILY_MODE) {
   resultsButton.textContent = "Results";
   shareButton.addEventListener("click", () => share(dayOf[list[current]]));
   resultsButton.addEventListener("click", () => { clearConnections(); state().cardOpen = true; render(); });
-  document.querySelector(".controls").append(shareButton, resultsButton);
+  shareButton.className = "main";
+  document.querySelector(".controls").append(resultsButton, shareButton);
   document.getElementById("menu-button").textContent = "Home";
   document.getElementById("home-how").addEventListener("click", () => startTutorial());
   document.getElementById("home-share").addEventListener("click", () => share(todayKey()));

@@ -31,7 +31,8 @@ function loadMonth(month, callback) {
   if (typeof DAILY === "undefined" || DAILY[month]) return callback();
   const script = document.createElement("script");
   script.src = `daily/${month}.js?v=${typeof VERSION !== "undefined" ? VERSION : Date.now()}`;
-  script.onload = script.onerror = () => callback();
+  script.onload = () => callback();
+  script.onerror = () => { script.remove(); callback(); };   // no internet: the next try loads it again
   document.head.append(script);
 }
 
@@ -260,11 +261,20 @@ function renderDailyCard() {
   // on to the other puzzle of the day if it isn't solved yet, else back home
   const other = dayIndexes[day].find(j => j !== i && !states[j].solved);
   if (other !== undefined) {
-    buttons.append(ratingButton(`Play the ${sizeOf(ALL_PUZZLES[other])} →`, () => leaveCard(() => { current = list.indexOf(other); render(); }, "next puzzle"), true));
+    buttons.append(ratingButton(`Play the ${sizeOf(ALL_PUZZLES[other])} →`, () => leaveCard(() => playOther(other), "next puzzle"), true));
   } else {
     buttons.append(ratingButton("Home", () => leaveCard(goHome, "home"), true));
   }
   ratingBox.append(buttons);
+}
+
+// from one of the day's puzzles to the other. It has the same address but for the size, so route() doesn't run:
+// tidy up here too, or "Purrfect!" stays on the next puzzle
+function playOther(i) {
+  leaveScreen();
+  current = list.indexOf(i);
+  window.scrollTo(0, 0);
+  render();
 }
 
 // one row of five dots for "hard" or "fun": tap a dot to give that many.

@@ -167,6 +167,9 @@ function render() {
   });
 
   fitText();
+  // on a fresh visit the cat pictures aren't there yet and take no space: fit again once they all are
+  const loading = [...grid.querySelectorAll(".sprite")].filter(img => !img.complete);
+  for (const img of loading) img.onload = () => { if (loading.every(other => other.complete)) fitText(); };
   // daily: the address follows the puzzle (switching to the 4x4 replaces it, so Back still goes home)
   if (dayOf[list[current]] && !game.hidden) {
     const address = `#${dayOf[list[current]]}/${sizeOf(p)}`;
@@ -215,15 +218,15 @@ function renderSubmitAndShare() {
 
 // On a computer the grid is fitted to the screen, so a long clue may not fit its card.
 // Shrink its font a little at a time until it does (never below MIN_TEXT_PX).
-// On phones the cards just grow, so nothing overflows and nothing shrinks.
+// The same on phones, where the grid also has a fixed height.
 const MIN_TEXT_PX = 10;
-const MIN_TEXT_PX_PHONE_4X4 = 8.5;
+const MIN_TEXT_PX_PHONE = 8.5;
 
 // Every clue in a puzzle gets the same size: each one is shrunk until it fits, then they all take the smallest
 // of those sizes, so the board reads as one (a long clue makes the short ones smaller too).
 function fitText() {
-  // a 4x4 on a phone has tiny cards under their cats: its clues may go a bit smaller
-  const min = puzzle().cols >= 4 && matchMedia("(max-width: 600px)").matches ? MIN_TEXT_PX_PHONE_4X4 : MIN_TEXT_PX;
+  // phones have small cards: the clues may go a bit smaller there
+  const min = onPhone() ? MIN_TEXT_PX_PHONE : MIN_TEXT_PX;
   const texts = [...grid.querySelectorAll(".text")];
   let smallest = Infinity;
   for (const text of texts) {
@@ -335,6 +338,12 @@ function closeConnectionsOnClick(event) {
   if (event.target.closest(".card") && !event.target.closest("button")) event.stopPropagation();
 }
 document.addEventListener("click", closeConnectionsOnClick, true);
+
+// phones: the message ("Not quite...") floats over the bottom cats, so the next tap anywhere closes it.
+// Capture phase again: it runs before the button, so pressing Submit twice still shows a message.
+document.addEventListener("click", () => { if (onPhone() && !game.hidden) message.textContent = ""; }, true);
+// and a hint's label stays until you tap it (or mark a cat), it may be over a clue you want to read
+legend.addEventListener("click", () => { if (onPhone()) legend.innerHTML = ""; });
 
 
 function clearConnections() {
